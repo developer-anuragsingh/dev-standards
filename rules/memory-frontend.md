@@ -12,4 +12,5 @@ description: Frontend architecture, client state, rendering, hydration, and bund
 - Lazy-load heavy client-only widgets or charts to keep initial bundle size small.
 
 ## Mistakes to Avoid
-- *(Add project-learned frontend bugs—e.g. hydration mismatches, stale closures, N+1 fetches—and their fixes here.)*
+- **Optimistic remount wiping form inputs**: Keep React `key` props on dialogs/forms stable across optimistic state updates so in-progress user inputs are not reset.
+- **Stale auth/role HTML caching**: Disable HTML caching on dynamic/authenticated routes and surface the exact failing step in multi-step client flows.
