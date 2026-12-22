@@ -18,4 +18,10 @@ if [ ! -f "${PROJECT_DIR}/AGENTS.md" ]; then
   echo "Created starter ${PROJECT_DIR}/AGENTS.md"
 fi
 
+if [ ! -f "${PROJECT_DIR}/e2e/a11y.spec.ts" ]; then
+  mkdir -p "${PROJECT_DIR}/e2e"
+  cp "${REPO_DIR}/templates/a11y.spec.ts" "${PROJECT_DIR}/e2e/a11y.spec.ts"
+  echo "Created starter ${PROJECT_DIR}/e2e/a11y.spec.ts (install with: npm i -D @axe-core/playwright @playwright/test)"
+fi
+
 echo "Shared rules copied to ${RULES_DEST}"
