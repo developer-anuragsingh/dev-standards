@@ -58,7 +58,6 @@ bash tests/run_tests.sh
 ## Project Structure
 <!-- AUTO:STRUCTURE:START -->
 ```text
-.DS_Store
 .release-please-manifest.json
 CHANGELOG.md
 README.md
