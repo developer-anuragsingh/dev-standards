@@ -187,10 +187,13 @@ from pathlib import Path
 data = json.loads(Path("ui-references/catalog.json").read_text(encoding="utf-8"))
 refs = {r["id"] for r in data["references"]}
 comps = data["components"]
-assert len(comps) >= 5, "Expected at least 5 starter component variants"
+assert len(comps) >= 15, "Expected at least 15 component variants from Master UI Rules v1.3"
 cats = Counter(c["category"] for c in comps)
-assert cats["Radio Button"] >= 3, "Expected multiple Radio Button variants under one category"
-assert cats["Accordion"] >= 2, "Expected multiple Accordion variants under one category"
+assert cats["Toggle & Switch"] >= 4, "Expected multiple Toggle & Switch variants under one category"
+assert cats["Button & Action"] >= 3, "Expected multiple Button & Action variants under one category"
+assert cats["Navigation & Tabs"] >= 3, "Expected multiple Navigation & Tabs variants under one category"
+assert cats["Table & Data"] >= 2, "Expected multiple Table & Data variants under one category"
+assert cats["Layout & Visual Polish"] >= 2, "Expected multiple Layout & Visual Polish variants under one category"
 for c in comps:
     assert c["referenceId"] in refs, f"Missing referenceId {c['referenceId']}"
     assert c["tags"], f"Missing tags on {c['id']}"
@@ -202,8 +205,8 @@ PYEOF
 assert_file "${REPO_DIR}/ui-references/catalog.js"
 assert_file "${REPO_DIR}/ui-references/README.md"
 assert_file "${REPO_DIR}/ui-references/index.html"
-assert_contains "${REPO_DIR}/ui-references/README.md" "## Accordion" "ui-references README groups Accordion category"
-assert_contains "${REPO_DIR}/ui-references/README.md" "## Radio Button" "ui-references README groups Radio Button category"
+assert_contains "${REPO_DIR}/ui-references/README.md" "## Toggle & Switch" "ui-references README groups Toggle & Switch category"
+assert_contains "${REPO_DIR}/ui-references/README.md" "## Button & Action" "ui-references README groups Button & Action category"
 assert_contains "${REPO_DIR}/ui-references/README.md" "## References" "ui-references README includes numbered References"
 assert_contains "${REPO_DIR}/ui-references/index.html" "sandbox" "index.html isolates previews with sandboxed iframe"
 assert_contains "${REPO_DIR}/ui-references/index.html" "srcdoc" "index.html renders exact HTML/CSS/JS via srcdoc"
