@@ -73,7 +73,7 @@
       padding-bottom: 6px;
       margin: 0 0 14px;
     }
-    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 16px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); gap: 16px; }
     .card {
       background: var(--surface);
       border: 1px solid var(--border);
@@ -124,16 +124,17 @@
       font-size: 0.78rem;
       cursor: pointer;
     }
-    .preview-stage {
-      border: 1px dashed var(--border);
+    .preview-frame {
+      width: 100%;
+      min-height: 210px;
+      border: 1px solid var(--border);
       border-radius: 8px;
-      padding: 14px;
       background: #ffffff;
-      color: #0f172a;
+      display: block;
       transition: max-width .2s;
+      resize: vertical;
     }
-    .preview-stage.dark { background: #0f172a; color: #f8fafc; --bg: #1e293b; --fg: #f8fafc; --border: #334155; }
-    .preview-stage.mobile { max-width: 320px; }
+    .preview-frame.mobile { max-width: 320px; }
     .prompt-box {
       margin-top: 10px;
       background: var(--surface);
@@ -153,7 +154,7 @@
 <body>
   <header>
     <h1>Master UI/UX Reference Catalog</h1>
-    <p class="subtitle">Browse grouped component variants by category, filter cross-category patterns by tag, inspect live Shadow DOM previews, and copy AI-ready prompts.</p>
+    <p class="subtitle">Browse grouped component variants by category, filter cross-category patterns by tag, inspect exact isolated iframe replicas, and copy AI-ready prompts.</p>
   </header>
 
   <main>
@@ -225,11 +226,35 @@
         });
       }
 
-      function mountPreview(stageEl, html) {
-        if (stageEl.dataset.mounted === '1') return;
-        const shadow = stageEl.attachShadow({ mode: 'open' });
-        shadow.innerHTML = html;
-        stageEl.dataset.mounted = '1';
+      function buildSrcdoc(html, theme) {
+        return `<!doctype html>
+<html lang="en" data-theme="${theme}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <style>
+    html, body { margin: 0; padding: 14px; font-family: system-ui, -apple-system, sans-serif; background: #ffffff; color: #0f172a; }
+    html[data-theme="dark"], html[data-theme="dark"] body { background: #0f172a; color: #f8fafc; }
+  </style>
+</head>
+<body>
+  ${html}
+  <script>
+    window.addEventListener('message', function (e) {
+      if (e.data && e.data.type === 'theme') {
+        document.documentElement.setAttribute('data-theme', e.data.value);
+      }
+    });
+  <\/script>
+</body>
+</html>`;
+      }
+
+      function mountReplica(frameEl, comp, theme) {
+        if (frameEl.dataset.mounted === '1') return;
+        frameEl.removeAttribute('src');
+        frameEl.srcdoc = buildSrcdoc(comp.previewHtml, theme);
+        frameEl.dataset.mounted = '1';
       }
 
       function buildCard(comp) {
@@ -268,11 +293,14 @@
         const details = document.createElement('details');
         details.className = 'inspector';
         const summary = document.createElement('summary');
-        summary.textContent = 'Live Interactive Preview & AI Prompt';
+        summary.textContent = 'Live Interactive Replica & AI Prompt';
         details.appendChild(summary);
 
         const toolbar = document.createElement('div');
         toolbar.className = 'preview-toolbar';
+        let currentTheme = 'light';
+        let usingEmbed = false;
+
         const themeBtn = document.createElement('button');
         themeBtn.type = 'button';
         themeBtn.className = 'mini-btn';
@@ -285,20 +313,45 @@
 
         toolbar.append(themeBtn, vpBtn);
 
-        const stage = document.createElement('div');
-        stage.className = 'preview-stage';
+        const frame = document.createElement('iframe');
+        frame.className = 'preview-frame';
+        frame.setAttribute('sandbox', 'allow-scripts');
+        frame.setAttribute('title', comp.name + ' live preview');
+
+        if (comp.embedUrl) {
+          const modeBtn = document.createElement('button');
+          modeBtn.type = 'button';
+          modeBtn.className = 'mini-btn';
+          modeBtn.textContent = 'Source: Exact Replica';
+          modeBtn.addEventListener('click', () => {
+            usingEmbed = !usingEmbed;
+            if (usingEmbed) {
+              frame.removeAttribute('srcdoc');
+              frame.src = comp.embedUrl;
+              modeBtn.textContent = 'Source: Live Embed';
+            } else {
+              frame.dataset.mounted = '0';
+              mountReplica(frame, comp, currentTheme);
+              modeBtn.textContent = 'Source: Exact Replica';
+            }
+          });
+          toolbar.appendChild(modeBtn);
+        }
 
         themeBtn.addEventListener('click', () => {
-          const isDark = stage.classList.toggle('dark');
-          themeBtn.textContent = isDark ? 'Theme: Dark' : 'Theme: Light';
+          currentTheme = currentTheme === 'light' ? 'dark' : 'light';
+          themeBtn.textContent = currentTheme === 'dark' ? 'Theme: Dark' : 'Theme: Light';
+          if (frame.contentWindow) {
+            frame.contentWindow.postMessage({ type: 'theme', value: currentTheme }, '*');
+          }
         });
         vpBtn.addEventListener('click', () => {
-          const isMobile = stage.classList.toggle('mobile');
+          const isMobile = frame.classList.toggle('mobile');
           vpBtn.textContent = isMobile ? 'Viewport: Mobile' : 'Viewport: Desktop';
         });
 
         details.addEventListener('toggle', () => {
-          if (details.open) mountPreview(stage, comp.previewHtml);
+          if (details.open) mountReplica(frame, comp, currentTheme);
         });
 
         const promptBox = document.createElement('div');
@@ -330,7 +383,7 @@
         a11yNote.textContent = 'Accessibility: ' + comp.a11y;
 
         promptBox.append(promptHead, pre, a11yNote);
-        details.append(toolbar, stage, promptBox);
+        details.append(toolbar, frame, promptBox);
 
         card.append(top, meta, desc, tagsWrap, details);
         return card;
