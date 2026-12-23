@@ -50,6 +50,11 @@ Copies shared rules, starter `AGENTS.md`, `CHANGELOG.md`, `ROADMAP.md`, `README.
 bash tests/run_tests.sh
 ```
 
+## Master UI/UX Reference Catalog
+
+- Interactive viewer: open [`ui-references/index.html`](./ui-references/index.html) directly in a browser (zero server needed).
+- Markdown master list: [`ui-references/README.md`](./ui-references/README.md) (auto-synced from [`ui-references/catalog.json`](./ui-references/catalog.json) via `scripts/sync-docs.sh`).
+
 ## Project Structure
 <!-- AUTO:STRUCTURE:START -->
 ```text
@@ -78,5 +83,10 @@ templates/ROADMAP.md
 templates/a11y.spec.ts
 tests
 tests/run_tests.sh
+ui-references
+ui-references/README.md
+ui-references/catalog.js
+ui-references/catalog.json
+ui-references/index.html
 ```
 <!-- AUTO:STRUCTURE:END -->

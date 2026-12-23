@@ -175,6 +175,39 @@ assert_contains "${FRESH_DIR}/README.md" "Current version: \`v1.2.3\`" "sync-doc
 assert_contains "${FRESH_DIR}/ROADMAP.md" "- [x] Implement auth #42" "sync-docs checks off closed issue #42"
 assert_contains "${FRESH_DIR}/ROADMAP.md" "- [ ] Add billing #99" "sync-docs leaves open issue #99 unchecked"
 
+echo "=== 7. Test ui-references Master UI/UX Catalog & sync ==="
+cd "${REPO_DIR}"
+bash "${REPO_DIR}/scripts/sync-docs.sh" --repo-dir "${REPO_DIR}"
+
+python3 - <<'PYEOF'
+import json
+from collections import Counter
+from pathlib import Path
+
+data = json.loads(Path("ui-references/catalog.json").read_text(encoding="utf-8"))
+refs = {r["id"] for r in data["references"]}
+comps = data["components"]
+assert len(comps) >= 5, "Expected at least 5 starter component variants"
+cats = Counter(c["category"] for c in comps)
+assert cats["Radio Button"] >= 3, "Expected multiple Radio Button variants under one category"
+assert cats["Accordion"] >= 2, "Expected multiple Accordion variants under one category"
+for c in comps:
+    assert c["referenceId"] in refs, f"Missing referenceId {c['referenceId']}"
+    assert c["tags"], f"Missing tags on {c['id']}"
+    assert c["previewHtml"], f"Missing previewHtml on {c['id']}"
+    assert c["aiPrompt"], f"Missing aiPrompt on {c['id']}"
+print("PASS: ui-references/catalog.json schema, grouping, tags, and references valid")
+PYEOF
+
+assert_file "${REPO_DIR}/ui-references/catalog.js"
+assert_file "${REPO_DIR}/ui-references/README.md"
+assert_file "${REPO_DIR}/ui-references/index.html"
+assert_contains "${REPO_DIR}/ui-references/README.md" "## Accordion" "ui-references README groups Accordion category"
+assert_contains "${REPO_DIR}/ui-references/README.md" "## Radio Button" "ui-references README groups Radio Button category"
+assert_contains "${REPO_DIR}/ui-references/README.md" "## References" "ui-references README includes numbered References"
+assert_contains "${REPO_DIR}/ui-references/index.html" "attachShadow" "index.html isolates previews with Shadow DOM"
+assert_contains "${REPO_DIR}/ui-references/index.html" "Copy Prompt" "index.html includes AI Prompt copy button"
+
 echo ""
 echo "Summary: ${PASS_COUNT} passed, ${FAIL_COUNT} failed"
 if [ "${FAIL_COUNT}" -gt 0 ]; then

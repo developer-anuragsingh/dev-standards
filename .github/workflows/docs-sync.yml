@@ -47,10 +47,12 @@ jobs:
 
       - name: Commit synced docs if changed
         run: |
-          if [ -n "$(git status --porcelain README.md ROADMAP.md)" ]; then
+          if [ -n "$(git status --porcelain README.md ROADMAP.md ui-references/README.md ui-references/catalog.js)" ]; then
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
             git add README.md ROADMAP.md
+            [ -f ui-references/README.md ] && git add ui-references/README.md
+            [ -f ui-references/catalog.js ] && git add ui-references/catalog.js
             git commit -m "docs: auto-sync README and ROADMAP [skip ci]"
             git push
           fi

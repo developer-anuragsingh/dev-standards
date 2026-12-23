@@ -6,6 +6,7 @@ Track planned work using checkboxes (`- [ ]` / `- [x]`). Reference GitHub issue 
 - [x] Standardize `CHANGELOG.md`, `ROADMAP.md`, and `README.md` in `global-agent-memory` and project templates
 - [x] Add `.githooks/` (`commit-msg` Conventional Commits, `pre-commit` doc reminder, `pre-push` PR-only guard)
 - [x] Add GitHub Actions (`release-please`, deterministic `docs-sync`, and `test`)
+- [x] Add Master UI/UX Reference Catalog (`ui-references/` with category grouping, tag filtering, numbered references, Shadow DOM live previews, and AI-ready prompts)
 - [x] Add automated test suite (`tests/run_tests.sh`)
 
 ## Next

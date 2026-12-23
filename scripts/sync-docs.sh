@@ -103,3 +103,55 @@ if [ -f "ROADMAP.md" ] && [ "${#CLOSE_ISSUES[@]}" -gt 0 ]; then
     mv "${tmp_rm}" "ROADMAP.md"
   done
 fi
+
+# 4. Sync ui-references/catalog.js and ui-references/README.md from ui-references/catalog.json
+if [ -f "ui-references/catalog.json" ] && command -v python3 >/dev/null 2>&1; then
+  python3 - <<'PYEOF'
+import json
+from collections import defaultdict
+from pathlib import Path
+
+catalog_path = Path("ui-references/catalog.json")
+data = json.loads(catalog_path.read_text(encoding="utf-8"))
+refs = {r["id"]: r for r in data.get("references", [])}
+components = data.get("components", [])
+
+# Write offline-ready catalog.js for file:// access
+js_out = "// Auto-generated from ui-references/catalog.json by scripts/sync-docs.sh\n"
+js_out += "window.__UI_CATALOG__ = " + json.dumps(data, ensure_ascii=False, indent=2) + ";\n"
+Path("ui-references/catalog.js").write_text(js_out, encoding="utf-8")
+
+# Group components by category
+by_cat = defaultdict(list)
+for c in components:
+    by_cat[c["category"]].append(c)
+
+lines = [
+    "# Master UI/UX Reference List",
+    "",
+    "Interactive viewer: open [`ui-references/index.html`](./index.html) directly in any browser (no server required).",
+    "",
+]
+
+for category in sorted(by_cat.keys()):
+    lines.append(f"## {category}")
+    lines.append("")
+    lines.append("| Variant | Version | Tags | Ref | Summary |")
+    lines.append("| --- | --- | --- | --- | --- |")
+    for item in sorted(by_cat[category], key=lambda x: x["name"]):
+        tags_str = " ".join(f"`#{t}`" for t in item.get("tags", []))
+        ref_id = item.get("referenceId", "")
+        ref_link = f"[[{ref_id}]](#ref-{ref_id})" if ref_id in refs else f"[{ref_id}]"
+        lines.append(f"| {item['name']} | `v{item.get('version', '1.0.0')}` | {tags_str} | {ref_link} | {item.get('summary', '')} |")
+    lines.append("")
+
+lines.append("## References")
+lines.append("")
+for ref_id in sorted(refs.keys()):
+    r = refs[ref_id]
+    lines.append(f"<a id=\"ref-{ref_id}\"></a>**[{ref_id}]** {r['sourceDoc']} — [{r['title']}]({r['url']})")
+    lines.append("")
+
+Path("ui-references/README.md").write_text("\n".join(lines), encoding="utf-8")
+PYEOF
+fi
