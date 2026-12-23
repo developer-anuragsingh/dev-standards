@@ -1,0 +1,454 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Master UI/UX Reference Catalog</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --fg: #0f172a;
+      --muted: #475569;
+      --border: #e2e8f0;
+      --accent: #2563eb;
+      --accent-soft: #eff6ff;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--fg);
+      line-height: 1.5;
+    }
+    header, main, footer { max-width: 1120px; margin: 0 auto; padding: 20px; }
+    header { border-bottom: 1px solid var(--border); background: var(--surface); }
+    h1 { margin: 0 0 6px; font-size: 1.5rem; }
+    .subtitle { margin: 0; color: var(--muted); font-size: 0.95rem; }
+    .controls {
+      display: grid;
+      gap: 14px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 20px;
+    }
+    .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+    .label { font-size: 0.8rem; font-weight: 700; text-transform: uppercase; color: var(--muted); min-width: 90px; }
+    input[type="search"], select {
+      padding: 8px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font: inherit;
+      background: var(--surface);
+      color: var(--fg);
+    }
+    input[type="search"] { flex: 1; min-width: 220px; }
+    .pill {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--fg);
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      cursor: pointer;
+    }
+    .pill[aria-pressed="true"] {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+    .pill:focus-visible, button:focus-visible, summary:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+    .category-group { margin-bottom: 28px; }
+    .category-heading {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      border-bottom: 2px solid var(--border);
+      padding-bottom: 6px;
+      margin: 0 0 14px;
+    }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); gap: 16px; }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .card-top { display: flex; justify-content: space-between; gap: 8px; align-items: flex-start; }
+    .card-title { margin: 0; font-size: 1.05rem; }
+    .ref-link {
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--accent);
+      text-decoration: none;
+      background: var(--accent-soft);
+      padding: 2px 8px;
+      border-radius: 6px;
+      white-space: nowrap;
+    }
+    .meta { font-size: 0.82rem; color: var(--muted); }
+    .tags { display: flex; flex-wrap: wrap; gap: 6px; }
+    .tag-btn {
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--fg);
+      border-radius: 6px;
+      padding: 2px 8px;
+      font-size: 0.78rem;
+      cursor: pointer;
+    }
+    .tag-btn.active { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); font-weight: 600; }
+    details.inspector {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 12px;
+      background: var(--bg);
+    }
+    details.inspector summary { cursor: pointer; font-weight: 600; font-size: 0.9rem; }
+    .preview-toolbar { display: flex; gap: 8px; margin: 10px 0; flex-wrap: wrap; }
+    .mini-btn {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--fg);
+      padding: 4px 10px;
+      border-radius: 6px;
+      font-size: 0.78rem;
+      cursor: pointer;
+    }
+    .preview-frame {
+      width: 100%;
+      min-height: 210px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: #ffffff;
+      display: block;
+      transition: max-width .2s;
+      resize: vertical;
+    }
+    .preview-frame.mobile { max-width: 320px; }
+    .prompt-box {
+      margin-top: 10px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+      font-size: 0.82rem;
+    }
+    .prompt-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; font-weight: 600; }
+    pre { margin: 0; white-space: pre-wrap; font-family: ui-monospace, monospace; font-size: 0.8rem; }
+    .refs { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 16px; margin-top: 24px; }
+    .refs ol { margin: 8px 0 0; padding-left: 20px; }
+    .refs li { margin-bottom: 6px; font-size: 0.9rem; }
+    .empty { padding: 32px; text-align: center; color: var(--muted); background: var(--surface); border-radius: 12px; border: 1px solid var(--border); }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Master UI/UX Reference Catalog</h1>
+    <p class="subtitle">Browse grouped component variants by category, filter cross-category patterns by tag, inspect exact isolated iframe replicas, and copy AI-ready prompts.</p>
+  </header>
+
+  <main>
+    <section class="controls" aria-label="Catalog Filters">
+      <div class="row">
+        <span class="label">Search</span>
+        <input id="searchInput" type="search" placeholder="Search component, category, tag, or prompt..." aria-label="Search components">
+        <label class="label" for="sortSelect" style="min-width:auto">Sort</label>
+        <select id="sortSelect" aria-label="Sort components">
+          <option value="category">Category (A–Z)</option>
+          <option value="name">Name (A–Z)</option>
+          <option value="ref">Reference #</option>
+        </select>
+      </div>
+      <div class="row" id="categoryFilters" role="group" aria-label="Category Filters"></div>
+      <div class="row" id="tagFilters" role="group" aria-label="Tag Filters"></div>
+    </section>
+
+    <div id="catalogRoot" aria-live="polite"></div>
+
+    <section class="refs" id="referencesSection" aria-label="Numbered References">
+      <h2 style="margin:0;font-size:1.1rem">References</h2>
+      <ol id="referencesList"></ol>
+    </section>
+  </main>
+
+  <script src="./catalog.js"></script>
+  <script>
+    (function () {
+      const data = window.__UI_CATALOG__ || { references: [], components: [] };
+      const refMap = new Map(data.references.map(r => [r.id, r]));
+
+      let activeCategory = 'ALL';
+      let activeTag = 'ALL';
+      let searchQuery = '';
+      let sortBy = 'category';
+
+      const catRoot = document.getElementById('categoryFilters');
+      const tagRoot = document.getElementById('tagFilters');
+      const catalogRoot = document.getElementById('catalogRoot');
+      const refsList = document.getElementById('referencesList');
+      const searchInput = document.getElementById('searchInput');
+      const sortSelect = document.getElementById('sortSelect');
+
+      const categories = ['ALL', ...Array.from(new Set(data.components.map(c => c.category))).sort()];
+      const tags = ['ALL', ...Array.from(new Set(data.components.flatMap(c => c.tags))).sort()];
+
+      function renderPills() {
+        catRoot.innerHTML = '<span class="label">Category</span>';
+        categories.forEach(cat => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'pill';
+          btn.textContent = cat === 'ALL' ? 'All Categories' : cat;
+          btn.setAttribute('aria-pressed', String(activeCategory === cat));
+          btn.addEventListener('click', () => { activeCategory = cat; render(); });
+          catRoot.appendChild(btn);
+        });
+
+        tagRoot.innerHTML = '<span class="label">Pattern Tag</span>';
+        tags.forEach(tag => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'pill';
+          btn.textContent = tag === 'ALL' ? 'All Tags' : '#' + tag;
+          btn.setAttribute('aria-pressed', String(activeTag === tag));
+          btn.addEventListener('click', () => { activeTag = tag; render(); });
+          tagRoot.appendChild(btn);
+        });
+      }
+
+      function buildSrcdoc(html, theme) {
+        return `<!doctype html>
+<html lang="en" data-theme="${theme}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <style>
+    html, body { margin: 0; padding: 14px; font-family: system-ui, -apple-system, sans-serif; background: #ffffff; color: #0f172a; }
+    html[data-theme="dark"], html[data-theme="dark"] body { background: #0f172a; color: #f8fafc; }
+  </style>
+</head>
+<body>
+  ${html}
+  <script>
+    window.addEventListener('message', function (e) {
+      if (e.data && e.data.type === 'theme') {
+        document.documentElement.setAttribute('data-theme', e.data.value);
+      }
+    });
+  <\/script>
+</body>
+</html>`;
+      }
+
+      function mountReplica(frameEl, comp, theme) {
+        if (frameEl.dataset.mounted === '1') return;
+        frameEl.removeAttribute('src');
+        frameEl.srcdoc = buildSrcdoc(comp.previewHtml, theme);
+        frameEl.dataset.mounted = '1';
+      }
+
+      function buildCard(comp) {
+        const ref = refMap.get(comp.referenceId);
+        const card = document.createElement('article');
+        card.className = 'card';
+
+        const top = document.createElement('div');
+        top.className = 'card-top';
+        top.innerHTML = `<h3 class="card-title">${comp.name}</h3>
+          <a class="ref-link" href="#ref-${comp.referenceId}" title="${ref ? ref.title : ''}">[${comp.referenceId}]</a>`;
+
+        const meta = document.createElement('div');
+        meta.className = 'meta';
+        meta.textContent = `${comp.category} • v${comp.version} • ${ref ? ref.sourceDoc : 'Unknown source'}`;
+
+        const desc = document.createElement('p');
+        desc.style.margin = '0';
+        desc.style.fontSize = '0.9rem';
+        desc.textContent = comp.summary;
+
+        const tagsWrap = document.createElement('div');
+        tagsWrap.className = 'tags';
+        comp.tags.forEach(t => {
+          const tb = document.createElement('button');
+          tb.type = 'button';
+          tb.className = 'tag-btn' + (activeTag === t ? ' active' : '');
+          tb.textContent = '#' + t;
+          tb.addEventListener('click', () => {
+            activeTag = activeTag === t ? 'ALL' : t;
+            render();
+          });
+          tagsWrap.appendChild(tb);
+        });
+
+        const details = document.createElement('details');
+        details.className = 'inspector';
+        const summary = document.createElement('summary');
+        summary.textContent = 'Live Interactive Replica & AI Prompt';
+        details.appendChild(summary);
+
+        const toolbar = document.createElement('div');
+        toolbar.className = 'preview-toolbar';
+        let currentTheme = 'light';
+        let usingEmbed = false;
+
+        const themeBtn = document.createElement('button');
+        themeBtn.type = 'button';
+        themeBtn.className = 'mini-btn';
+        themeBtn.textContent = 'Theme: Light';
+
+        const vpBtn = document.createElement('button');
+        vpBtn.type = 'button';
+        vpBtn.className = 'mini-btn';
+        vpBtn.textContent = 'Viewport: Desktop';
+
+        toolbar.append(themeBtn, vpBtn);
+
+        const frame = document.createElement('iframe');
+        frame.className = 'preview-frame';
+        frame.setAttribute('sandbox', 'allow-scripts');
+        frame.setAttribute('title', comp.name + ' live preview');
+
+        if (comp.embedUrl) {
+          const modeBtn = document.createElement('button');
+          modeBtn.type = 'button';
+          modeBtn.className = 'mini-btn';
+          modeBtn.textContent = 'Source: Exact Replica';
+          modeBtn.addEventListener('click', () => {
+            usingEmbed = !usingEmbed;
+            if (usingEmbed) {
+              frame.removeAttribute('srcdoc');
+              frame.src = comp.embedUrl;
+              modeBtn.textContent = 'Source: Live Embed';
+            } else {
+              frame.dataset.mounted = '0';
+              mountReplica(frame, comp, currentTheme);
+              modeBtn.textContent = 'Source: Exact Replica';
+            }
+          });
+          toolbar.appendChild(modeBtn);
+        }
+
+        themeBtn.addEventListener('click', () => {
+          currentTheme = currentTheme === 'light' ? 'dark' : 'light';
+          themeBtn.textContent = currentTheme === 'dark' ? 'Theme: Dark' : 'Theme: Light';
+          if (frame.contentWindow) {
+            frame.contentWindow.postMessage({ type: 'theme', value: currentTheme }, '*');
+          }
+        });
+        vpBtn.addEventListener('click', () => {
+          const isMobile = frame.classList.toggle('mobile');
+          vpBtn.textContent = isMobile ? 'Viewport: Mobile' : 'Viewport: Desktop';
+        });
+
+        details.addEventListener('toggle', () => {
+          if (details.open) mountReplica(frame, comp, currentTheme);
+        });
+
+        const promptBox = document.createElement('div');
+        promptBox.className = 'prompt-box';
+        const promptHead = document.createElement('div');
+        promptHead.className = 'prompt-head';
+        promptHead.innerHTML = '<span>AI-Ready Prompt</span>';
+        const copyBtn = document.createElement('button');
+        copyBtn.type = 'button';
+        copyBtn.className = 'mini-btn';
+        copyBtn.textContent = 'Copy Prompt';
+        copyBtn.addEventListener('click', async () => {
+          try {
+            await navigator.clipboard.writeText(comp.aiPrompt);
+            copyBtn.textContent = 'Copied!';
+            setTimeout(() => { copyBtn.textContent = 'Copy Prompt'; }, 1500);
+          } catch {
+            copyBtn.textContent = 'Copy failed';
+          }
+        });
+        promptHead.appendChild(copyBtn);
+
+        const pre = document.createElement('pre');
+        pre.textContent = comp.aiPrompt;
+
+        const a11yNote = document.createElement('div');
+        a11yNote.className = 'meta';
+        a11yNote.style.marginTop = '8px';
+        a11yNote.textContent = 'Accessibility: ' + comp.a11y;
+
+        promptBox.append(promptHead, pre, a11yNote);
+        details.append(toolbar, frame, promptBox);
+
+        card.append(top, meta, desc, tagsWrap, details);
+        return card;
+      }
+
+      function renderReferences() {
+        refsList.innerHTML = '';
+        data.references.forEach(ref => {
+          const li = document.createElement('li');
+          li.id = `ref-${ref.id}`;
+          li.value = ref.id;
+          li.innerHTML = `<strong>${ref.sourceDoc}</strong> — <a href="${ref.url}" target="_blank" rel="noopener noreferrer">${ref.title}</a>`;
+          refsList.appendChild(li);
+        });
+      }
+
+      function render() {
+        renderPills();
+        const q = searchQuery.trim().toLowerCase();
+        const filtered = data.components.filter(c => {
+          if (activeCategory !== 'ALL' && c.category !== activeCategory) return false;
+          if (activeTag !== 'ALL' && !c.tags.includes(activeTag)) return false;
+          if (q) {
+            const hay = `${c.name} ${c.category} ${c.summary} ${c.tags.join(' ')} ${c.aiPrompt}`.toLowerCase();
+            if (!hay.includes(q)) return false;
+          }
+          return true;
+        });
+
+        filtered.sort((a, b) => {
+          if (sortBy === 'name') return a.name.localeCompare(b.name);
+          if (sortBy === 'ref') return a.referenceId - b.referenceId || a.name.localeCompare(b.name);
+          return a.category.localeCompare(b.category) || a.name.localeCompare(b.name);
+        });
+
+        catalogRoot.innerHTML = '';
+        if (filtered.length === 0) {
+          catalogRoot.innerHTML = '<div class="empty">No UI components match the current filters.</div>';
+          return;
+        }
+
+        const groups = new Map();
+        filtered.forEach(c => {
+          if (!groups.has(c.category)) groups.set(c.category, []);
+          groups.get(c.category).push(c);
+        });
+
+        groups.forEach((items, category) => {
+          const sec = document.createElement('section');
+          sec.className = 'category-group';
+          sec.innerHTML = `<div class="category-heading"><h2 style="margin:0;font-size:1.2rem">${category}</h2><span class="meta">${items.length} option(s)</span></div>`;
+          const grid = document.createElement('div');
+          grid.className = 'grid';
+          items.forEach(item => grid.appendChild(buildCard(item)));
+          sec.appendChild(grid);
+          catalogRoot.appendChild(sec);
+        });
+      }
+
+      searchInput.addEventListener('input', e => { searchQuery = e.target.value; render(); });
+      sortSelect.addEventListener('change', e => { sortBy = e.target.value; render(); });
+
+      renderReferences();
+      render();
+    })();
+  </script>
+</body>
+</html>

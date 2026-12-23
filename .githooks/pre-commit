@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+STAGED_FILES="$(git diff --cached --name-only --diff-filter=ACM)"
+[ -z "${STAGED_FILES}" ] && exit 0
+
+CODE_CHANGED=0
+DOCS_CHANGED=0
+
+while IFS= read -r file; do
+  case "${file}" in
+    README.md|ROADMAP.md|CHANGELOG.md)
+      DOCS_CHANGED=1
+      ;;
+    *)
+      CODE_CHANGED=1
+      ;;
+  esac
+done <<< "${STAGED_FILES}"
+
+if [ "${CODE_CHANGED}" -eq 1 ] && [ "${DOCS_CHANGED}" -eq 0 ]; then
+  echo "WARNING: Code/config files changed without updating ROADMAP.md or README.md." >&2
+  echo "  Consider updating ROADMAP.md (checkboxes) or README.md if applicable." >&2
+fi
+
+exit 0
