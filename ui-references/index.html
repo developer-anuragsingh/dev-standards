@@ -126,12 +126,13 @@
     }
     .preview-frame {
       width: 100%;
-      min-height: 210px;
+      min-height: 72px;
+      height: 120px;
       border: 1px solid var(--border);
       border-radius: 8px;
       background: #ffffff;
       display: block;
-      transition: max-width .2s;
+      transition: max-width .2s, height .15s;
       resize: vertical;
     }
     .preview-frame.mobile { max-width: 320px; }
@@ -226,7 +227,7 @@
         });
       }
 
-      function buildSrcdoc(html, theme) {
+      function buildSrcdoc(html, theme, frameId) {
         return `<!doctype html>
 <html lang="en" data-theme="${theme}">
 <head>
@@ -240,20 +241,39 @@
 <body>
   ${html}
   <script>
-    window.addEventListener('message', function (e) {
-      if (e.data && e.data.type === 'theme') {
-        document.documentElement.setAttribute('data-theme', e.data.value);
+    (function () {
+      var fid = ${JSON.stringify(frameId)};
+      function notifySize() {
+        var h = document.documentElement.scrollHeight;
+        parent.postMessage({ type: 'resize', id: fid, height: h }, '*');
       }
-    });
+      window.addEventListener('message', function (e) {
+        if (e.data && e.data.type === 'theme') {
+          document.documentElement.setAttribute('data-theme', e.data.value);
+        }
+      });
+      window.addEventListener('load', notifySize);
+      if (typeof ResizeObserver !== 'undefined') {
+        new ResizeObserver(notifySize).observe(document.body);
+      }
+      setTimeout(notifySize, 30);
+    })();
   <\/script>
 </body>
 </html>`;
       }
 
+      window.addEventListener('message', function (e) {
+        if (e.data && e.data.type === 'resize' && e.data.id) {
+          var target = document.querySelector('iframe[data-frame-id="' + CSS.escape(e.data.id) + '"]');
+          if (target) target.style.height = Math.max(72, Number(e.data.height) + 4) + 'px';
+        }
+      });
+
       function mountReplica(frameEl, comp, theme) {
         if (frameEl.dataset.mounted === '1') return;
         frameEl.removeAttribute('src');
-        frameEl.srcdoc = buildSrcdoc(comp.previewHtml, theme);
+        frameEl.srcdoc = buildSrcdoc(comp.previewHtml, theme, comp.id);
         frameEl.dataset.mounted = '1';
       }
 
@@ -264,8 +284,15 @@
 
         const top = document.createElement('div');
         top.className = 'card-top';
-        top.innerHTML = `<h3 class="card-title">${comp.name}</h3>
-          <a class="ref-link" href="#ref-${comp.referenceId}" title="${ref ? ref.title : ''}">[${comp.referenceId}]</a>`;
+        const titleEl = document.createElement('h3');
+        titleEl.className = 'card-title';
+        titleEl.textContent = comp.name;
+        const refLink = document.createElement('a');
+        refLink.className = 'ref-link';
+        refLink.href = `#ref-${comp.referenceId}`;
+        refLink.title = ref ? ref.title : '';
+        refLink.textContent = `[${comp.referenceId}]`;
+        top.append(titleEl, refLink);
 
         const meta = document.createElement('div');
         meta.className = 'meta';
@@ -315,6 +342,7 @@
 
         const frame = document.createElement('iframe');
         frame.className = 'preview-frame';
+        frame.dataset.frameId = comp.id;
         frame.setAttribute('sandbox', 'allow-scripts');
         frame.setAttribute('title', comp.name + ' live preview');
 
@@ -395,7 +423,14 @@
           const li = document.createElement('li');
           li.id = `ref-${ref.id}`;
           li.value = ref.id;
-          li.innerHTML = `<strong>${ref.sourceDoc}</strong> — <a href="${ref.url}" target="_blank" rel="noopener noreferrer">${ref.title}</a>`;
+          const strong = document.createElement('strong');
+          strong.textContent = ref.sourceDoc;
+          const link = document.createElement('a');
+          link.href = ref.url;
+          link.target = '_blank';
+          link.rel = 'noopener noreferrer';
+          link.textContent = ref.title;
+          li.append(strong, document.createTextNode(' — '), link);
           refsList.appendChild(li);
         });
       }
@@ -434,11 +469,20 @@
         groups.forEach((items, category) => {
           const sec = document.createElement('section');
           sec.className = 'category-group';
-          sec.innerHTML = `<div class="category-heading"><h2 style="margin:0;font-size:1.2rem">${category}</h2><span class="meta">${items.length} option(s)</span></div>`;
+          const headingWrap = document.createElement('div');
+          headingWrap.className = 'category-heading';
+          const h2 = document.createElement('h2');
+          h2.style.margin = '0';
+          h2.style.fontSize = '1.2rem';
+          h2.textContent = category;
+          const count = document.createElement('span');
+          count.className = 'meta';
+          count.textContent = `${items.length} option(s)`;
+          headingWrap.append(h2, count);
           const grid = document.createElement('div');
           grid.className = 'grid';
           items.forEach(item => grid.appendChild(buildCard(item)));
-          sec.appendChild(grid);
+          sec.append(headingWrap, grid);
           catalogRoot.appendChild(sec);
         });
       }
