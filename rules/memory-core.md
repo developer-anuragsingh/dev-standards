@@ -14,7 +14,7 @@ trigger: always_on
 - **Fail Fast & Guard Clauses**: Validate preconditions at boundaries and use early returns instead of deep nesting.
 - **Performance**: Avoid N+1 queries, redundant re-renders, and blocking the main thread; paginate or stream large datasets.
 - **Test-Driven Development (TDD) & Verify Before Done**: Write or update unit/integration tests alongside every feature or bug fix (Vitest for JS/TS unit tests, Playwright + `@axe-core/playwright` for E2E & WCAG AA UI verification); run targeted tests, typechecks, and linters after edits and report exact observed outcomes.
-- **Listen First, Act on Explicit Approval**: Read/listen to the user's complete instruction before starting edits or deployments; when asked for a plan, review, or question, respond first and wait for explicit approval before modifying code.
+- **Listen First, Act on Explicit Approval**: Wait until the user finishes their complete thought, explanation, or prompt and explicitly asks for a reply or action before answering or starting any edits, tool calls, or work.
 
 ## 2. Proactive Recursive Improvement Tracking
 - During any session, watch for:
