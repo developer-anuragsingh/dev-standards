@@ -69,12 +69,15 @@ rules/memory-core.md
 rules/memory-frontend.md
 rules/memory-git.md
 rules/memory-ui.md
+rules/tdd-bug-resolution.md
 scripts
 scripts/init-project.sh
+scripts/mine_transcripts.py
 scripts/sync-docs.sh
 scripts/sync-global.sh
 skills
 skills/project-workflow
+skills/transcript-miner
 templates
 templates/AGENTS.md
 templates/CHANGELOG.md
