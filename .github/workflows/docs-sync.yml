@@ -1,0 +1,56 @@
+name: Docs Auto-Sync
+
+on:
+  push:
+    branches:
+      - main
+    paths-ignore:
+      - 'README.md'
+      - 'ROADMAP.md'
+  issues:
+    types:
+      - closed
+  pull_request:
+    types:
+      - closed
+    branches:
+      - main
+
+permissions:
+  contents: write
+
+jobs:
+  sync-docs:
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Collect closed issue numbers
+        id: issues
+        run: |
+          ARGS=""
+          if [ "${{ github.event_name }}" = "issues" ] && [ -n "${{ github.event.issue.number }}" ]; then
+            ARGS="--close-issue ${{ github.event.issue.number }}"
+          elif [ "${{ github.event_name }}" = "pull_request" ] && [ "${{ github.event.pull_request.merged }}" = "true" ]; then
+            BODY="${{ github.event.pull_request.body }}"
+            for num in $(echo "$BODY" | grep -oiE '(closes|fixes|resolves)[[:space:]]+#[0-9]+' | grep -oE '[0-9]+' || true); do
+              ARGS="${ARGS} --close-issue ${num}"
+            done
+          fi
+          echo "args=${ARGS}" >> "$GITHUB_OUTPUT"
+
+      - name: Run deterministic doc sync
+        run: bash scripts/sync-docs.sh ${{ steps.issues.outputs.args }}
+
+      - name: Commit synced docs if changed
+        run: |
+          if [ -n "$(git status --porcelain README.md ROADMAP.md)" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add README.md ROADMAP.md
+            git commit -m "docs: auto-sync README and ROADMAP [skip ci]"
+            git push
+          fi
