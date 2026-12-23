@@ -24,3 +24,4 @@ description: UI/UX, accessibility, layout, styling, and component design lessons
 - **Base UI `DropdownMenuLabel` crash**: Always wrap `DropdownMenuLabel` inside `DropdownMenuGroup` when using Base UI / shadcn primitives.
 - **Focus-ring clipping in scrollable dialogs**: Add inner horizontal/vertical padding inside `overflow-y-auto` dialog bodies so `ring-*` focus indicators are never clipped.
 - **SVG SSR hydration mismatches**: Round computed SVG geometry coordinates to fixed precision so server and client renders match identically.
+- **Pre-flight UI regressions**: Implement live `input`/`blur` validation (not just on submit), confirmation dialogs on all delete/destructive actions, semantic theme tokens across every page/modal (never static colors), human labels instead of raw values, `textContent` over `innerHTML` for dynamic text, and verify modal fit/scroll at 100% zoom.

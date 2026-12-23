@@ -16,3 +16,5 @@ description: Git workflow, branching, commit hygiene, and release safety rules a
 
 ## Mistakes to Avoid
 - **Deploying without automated smoke checks**: Always keep CI smoke/E2E tests as a required pre-deploy step so broken builds never reach hosting.
+- **Dirty-tree rebase & branch conflicts**: Verify repo root (`git -C`), `git status` (commit/stash unstaged files before `git pull --rebase`), and remote sync before pushing; avoid duplicate branches.
+- **Unnecessary CI runs & tracking churn**: Gate CI/pre-push checks so docs-only (`.md`/`.log`) changes skip heavy test suites, and batch `CHANGELOG.md`/roadmap updates once at feature completion.

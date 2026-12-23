@@ -16,3 +16,4 @@ description: Backend, API routes, authentication, authorization, database querie
 ## Mistakes to Avoid
 - **Overwriting immutable audit fields on merge/import**: Explicitly guard `createdAt` (and similar immutable metadata) during JSON merge or update operations.
 - **Security rules expression-limit overflow**: Deduplicate auth/helper checks in rules (e.g., Firestore's 1,000-expression limit) and verify `Set.hasAny`/field-level checks with emulator tests.
+- **Firestore rules / payload drift**: Whenever adding or modifying collections, nested fields, or array/payload limits, update `firestore.rules` alongside client/service writes and pass `npm run test:rules` with multi-item and boundary fixtures before shipping.
