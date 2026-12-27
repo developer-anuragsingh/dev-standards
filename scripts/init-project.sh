@@ -1,16 +1,34 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-if [ "$#" -lt 1 ]; then
-  echo "Usage: $0 <path-to-project>"
+WEB_MODE=0
+PROJECT_DIR=""
+
+for arg in "$@"; do
+  case "${arg}" in
+    --web)
+      WEB_MODE=1
+      ;;
+    *)
+      if [ -z "${PROJECT_DIR}" ]; then
+        PROJECT_DIR="${arg}"
+      else
+        echo "Usage: $0 [--web] <path-to-project>"
+        exit 1
+      fi
+      ;;
+  esac
+done
+
+if [ -z "${PROJECT_DIR}" ]; then
+  echo "Usage: $0 [--web] <path-to-project>"
   exit 1
 fi
 
 REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-PROJECT_DIR="$1"
 RULES_DEST="${PROJECT_DIR}/.agents/rules"
 
-mkdir -p "${RULES_DEST}" "${PROJECT_DIR}/.githooks" "${PROJECT_DIR}/.github/workflows" "${PROJECT_DIR}/scripts"
+mkdir -p "${RULES_DEST}" "${PROJECT_DIR}/.githooks" "${PROJECT_DIR}/.github/workflows" "${PROJECT_DIR}/scripts" "${PROJECT_DIR}/docs" "${PROJECT_DIR}/specs"
 cp "${REPO_DIR}/rules/"*.md "${RULES_DEST}/"
 
 if [ ! -f "${PROJECT_DIR}/AGENTS.md" ]; then
@@ -18,10 +36,37 @@ if [ ! -f "${PROJECT_DIR}/AGENTS.md" ]; then
   echo "Created starter ${PROJECT_DIR}/AGENTS.md"
 fi
 
-if [ ! -f "${PROJECT_DIR}/e2e/a11y.spec.ts" ]; then
-  mkdir -p "${PROJECT_DIR}/e2e"
-  cp "${REPO_DIR}/templates/a11y.spec.ts" "${PROJECT_DIR}/e2e/a11y.spec.ts"
-  echo "Created starter ${PROJECT_DIR}/e2e/a11y.spec.ts (install with: npm i -D @axe-core/playwright @playwright/test)"
+if [ ! -f "${PROJECT_DIR}/CLAUDE.md" ]; then
+  cp "${REPO_DIR}/templates/CLAUDE.md" "${PROJECT_DIR}/CLAUDE.md"
+  echo "Created starter ${PROJECT_DIR}/CLAUDE.md"
+fi
+
+if [ ! -f "${PROJECT_DIR}/.gitignore" ]; then
+  cp "${REPO_DIR}/templates/.gitignore" "${PROJECT_DIR}/.gitignore"
+  echo "Created starter ${PROJECT_DIR}/.gitignore"
+elif ! grep -qE '(^|/)\.env($|\s)' "${PROJECT_DIR}/.gitignore"; then
+  printf '\n# Environment & Secrets\n.env\n.env.*\n!.env.example\n' >> "${PROJECT_DIR}/.gitignore"
+  echo "Updated ${PROJECT_DIR}/.gitignore with .env rules"
+fi
+
+for doc in DESIGN_SYSTEM.md ARCHITECTURE.md DECISIONS.md; do
+  if [ ! -f "${PROJECT_DIR}/docs/${doc}" ]; then
+    cp "${REPO_DIR}/templates/docs/${doc}" "${PROJECT_DIR}/docs/${doc}"
+    echo "Created starter ${PROJECT_DIR}/docs/${doc}"
+  fi
+done
+
+if [ ! -f "${PROJECT_DIR}/specs/_TEMPLATE.md" ]; then
+  cp "${REPO_DIR}/templates/specs/_TEMPLATE.md" "${PROJECT_DIR}/specs/_TEMPLATE.md"
+  echo "Created starter ${PROJECT_DIR}/specs/_TEMPLATE.md"
+fi
+
+if [ "${WEB_MODE}" -eq 1 ] || [ -f "${PROJECT_DIR}/package.json" ]; then
+  if [ ! -f "${PROJECT_DIR}/e2e/a11y.spec.ts" ]; then
+    mkdir -p "${PROJECT_DIR}/e2e"
+    cp "${REPO_DIR}/templates/a11y.spec.ts" "${PROJECT_DIR}/e2e/a11y.spec.ts"
+    echo "Created starter ${PROJECT_DIR}/e2e/a11y.spec.ts (install with: npm i -D @axe-core/playwright @playwright/test)"
+  fi
 fi
 
 # Standardize CHANGELOG.md

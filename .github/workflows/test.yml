@@ -18,5 +18,12 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
+      - name: Syntax & static checks
+        run: |
+          bash -n scripts/*.sh .githooks/* tests/run_tests.sh
+          python3 -m py_compile scripts/mine_transcripts.py
+          if command -v shellcheck >/dev/null 2>&1; then
+            shellcheck -S warning scripts/*.sh .githooks/* tests/run_tests.sh
+          fi
       - name: Run test suite
         run: bash tests/run_tests.sh

@@ -6,10 +6,31 @@ STAGED_FILES="$(git diff --cached --name-only --diff-filter=ACM)"
 
 CODE_CHANGED=0
 DOCS_CHANGED=0
+SECRET_FOUND=0
 
 while IFS= read -r file; do
+  [ -z "${file}" ] && continue
+  base="$(basename "${file}")"
+
+  case "${base}" in
+    .env|.env.*)
+      case "${base}" in
+        .env.example|.env.sample|.env.template) ;;
+        *)
+          echo "ERROR: Staged environment file '${file}' must not be committed." >&2
+          SECRET_FOUND=1
+          ;;
+      esac
+      ;;
+  esac
+
+  if git show ":${file}" 2>/dev/null | grep -qE -e '-----BEGIN [A-Z ]*PRIVATE KEY-----|AIza[0-9A-Za-z_-]{35}|sk-[0-9A-Za-z]{20,}|ghp_[0-9A-Za-z]{36}'; then
+    echo "ERROR: Potential secret or private key detected in staged file '${file}'." >&2
+    SECRET_FOUND=1
+  fi
+
   case "${file}" in
-    README.md|ROADMAP.md|CHANGELOG.md)
+    README.md|ROADMAP.md|CHANGELOG.md|AGENTS.md|CLAUDE.md|docs/*|specs/*)
       DOCS_CHANGED=1
       ;;
     *)
@@ -18,9 +39,14 @@ while IFS= read -r file; do
   esac
 done <<< "${STAGED_FILES}"
 
+if [ "${SECRET_FOUND}" -ne 0 ]; then
+  echo "Commit blocked. Remove secrets/env files from staging before committing." >&2
+  exit 1
+fi
+
 if [ "${CODE_CHANGED}" -eq 1 ] && [ "${DOCS_CHANGED}" -eq 0 ]; then
-  echo "WARNING: Code/config files changed without updating ROADMAP.md or README.md." >&2
-  echo "  Consider updating ROADMAP.md (checkboxes) or README.md if applicable." >&2
+  echo "WARNING: Code/config files changed without updating ROADMAP.md, README.md, docs/, or specs/." >&2
+  echo "  Consider updating docs/specs if applicable." >&2
 fi
 
 exit 0
