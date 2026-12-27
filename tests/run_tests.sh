@@ -87,6 +87,8 @@ assert_contains "${EXIST_DIR}/CHANGELOG.md" "## [Unreleased]" "existing CHANGELO
 assert_contains "${EXIST_DIR}/ROADMAP.md" "# Plans" "existing ROADMAP content preserved"
 assert_contains "${EXIST_DIR}/ROADMAP.md" "- [ ]" "existing ROADMAP upgraded with checklist"
 assert_file "${EXIST_DIR}/.github/workflows/delete-merged-branch.yml"
+assert_contains "${EXIST_DIR}/release-please-config.json" "changelog-sections" "existing project receives optimized release-please-config.json"
+assert_contains "${EXIST_DIR}/.github/workflows/release-please.yml" "paths-ignore" "existing project receives optimized release-please.yml"
 
 echo "=== 3. Test .githooks/commit-msg (Conventional Commits) ==="
 MSG_FILE="${TMP_ROOT}/COMMIT_EDITMSG"
