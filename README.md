@@ -60,11 +60,21 @@ bash tests/run_tests.sh
 ## Project Structure
 <!-- AUTO:STRUCTURE:START -->
 ```text
+.DS_Store
 .release-please-manifest.json
+AGENTS.md
 CHANGELOG.md
+CLAUDE.md
 README.md
 ROADMAP.md
+docs
+docs/ARCHITECTURE.md
+docs/DECISIONS.md
+docs/DESIGN_SYSTEM.md
 release-please-config.json
+reports
+reports/idle_digest.md
+reports/session_signals_index.json
 rules
 rules/memory-backend.md
 rules/memory-core.md
@@ -80,12 +90,18 @@ scripts/sync-global.sh
 skills
 skills/project-workflow
 skills/transcript-miner
+specs
+specs/001-example-feature.md
+specs/_TEMPLATE.md
 templates
 templates/AGENTS.md
 templates/CHANGELOG.md
+templates/CLAUDE.md
 templates/README.md
 templates/ROADMAP.md
 templates/a11y.spec.ts
+templates/docs
+templates/specs
 tests
 tests/run_tests.sh
 ui-references

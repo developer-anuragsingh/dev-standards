@@ -45,6 +45,12 @@ git -C "${FRESH_DIR}" init -q
 bash "${REPO_DIR}/scripts/init-project.sh" "${FRESH_DIR}" > /dev/null
 
 assert_file "${FRESH_DIR}/AGENTS.md"
+assert_file "${FRESH_DIR}/CLAUDE.md"
+assert_file "${FRESH_DIR}/.gitignore"
+assert_file "${FRESH_DIR}/docs/DESIGN_SYSTEM.md"
+assert_file "${FRESH_DIR}/docs/ARCHITECTURE.md"
+assert_file "${FRESH_DIR}/docs/DECISIONS.md"
+assert_file "${FRESH_DIR}/specs/_TEMPLATE.md"
 assert_file "${FRESH_DIR}/CHANGELOG.md"
 assert_file "${FRESH_DIR}/ROADMAP.md"
 assert_file "${FRESH_DIR}/README.md"
@@ -61,6 +67,25 @@ assert_file "${FRESH_DIR}/.github/dependabot.yml"
 assert_file "${FRESH_DIR}/release-please-config.json"
 assert_file "${FRESH_DIR}/.release-please-manifest.json"
 assert_file "${FRESH_DIR}/scripts/sync-docs.sh"
+
+if [ -e "${FRESH_DIR}/e2e/a11y.spec.ts" ]; then
+  fail "e2e/a11y.spec.ts should not be created for non-web projects without --web or package.json"
+else
+  pass "e2e/a11y.spec.ts skipped for non-web project"
+fi
+
+WEB_DIR="${TMP_ROOT}/web-project"
+mkdir -p "${WEB_DIR}"
+git -C "${WEB_DIR}" init -q
+echo '{"name":"web-app"}' > "${WEB_DIR}/package.json"
+bash "${REPO_DIR}/scripts/init-project.sh" "${WEB_DIR}" > /dev/null
+assert_file "${WEB_DIR}/e2e/a11y.spec.ts"
+
+if [ -e "${FRESH_DIR}/ui-references" ]; then
+  fail "ui-references must never be copied to fresh target project"
+else
+  pass "ui-references excluded from fresh target project"
+fi
 
 HOOKS_PATH="$(git -C "${FRESH_DIR}" config core.hooksPath || true)"
 if [ "${HOOKS_PATH}" = ".githooks" ]; then
@@ -79,8 +104,16 @@ git -C "${EXIST_DIR}" init -q
 echo "# My Custom App" > "${EXIST_DIR}/README.md"
 echo "# History" > "${EXIST_DIR}/CHANGELOG.md"
 echo "# Plans" > "${EXIST_DIR}/ROADMAP.md"
+mkdir -p "${EXIST_DIR}/docs" "${EXIST_DIR}/specs"
+echo "# Custom Arch" > "${EXIST_DIR}/docs/ARCHITECTURE.md"
+echo "# Custom Spec" > "${EXIST_DIR}/specs/_TEMPLATE.md"
 
 bash "${REPO_DIR}/scripts/init-project.sh" "${EXIST_DIR}" > /dev/null
+
+assert_contains "${EXIST_DIR}/docs/ARCHITECTURE.md" "# Custom Arch" "existing docs/ARCHITECTURE.md preserved"
+assert_contains "${EXIST_DIR}/specs/_TEMPLATE.md" "# Custom Spec" "existing specs/_TEMPLATE.md preserved"
+assert_file "${EXIST_DIR}/docs/DESIGN_SYSTEM.md"
+assert_file "${EXIST_DIR}/docs/DECISIONS.md"
 
 assert_contains "${EXIST_DIR}/README.md" "# My Custom App" "existing README content preserved"
 assert_contains "${EXIST_DIR}/README.md" "<!-- AUTO:VERSION:START -->" "existing README upgraded with AUTO:VERSION"
@@ -95,6 +128,22 @@ assert_file "${EXIST_DIR}/.github/pull_request_template.md"
 assert_file "${EXIST_DIR}/.github/dependabot.yml"
 assert_contains "${EXIST_DIR}/release-please-config.json" "changelog-sections" "existing project receives optimized release-please-config.json"
 assert_contains "${EXIST_DIR}/.github/workflows/release-please.yml" "paths-ignore" "existing project receives optimized release-please.yml"
+
+if [ -e "${EXIST_DIR}/ui-references" ]; then
+  fail "ui-references must never be copied to existing target project"
+else
+  pass "ui-references excluded from existing target project"
+fi
+
+if grep -rn "ui-references" "${REPO_DIR}/templates/" "${REPO_DIR}/rules/" "${REPO_DIR}/skills/" >/dev/null 2>&1; then
+  if grep -rn "ui-references" "${REPO_DIR}/templates/" "${REPO_DIR}/rules/" >/dev/null 2>&1; then
+    fail "templates/ and rules/ must not reference ui-references"
+  else
+    pass "templates/ and rules/ contain no ui-references references"
+  fi
+else
+  pass "templates/, rules/, and skills/ contain no ui-references references"
+fi
 
 echo "=== 3. Test .githooks/commit-msg (Conventional Commits) ==="
 MSG_FILE="${TMP_ROOT}/COMMIT_EDITMSG"
@@ -145,6 +194,44 @@ if echo "${PRE_OUT_WITH_DOC}" | grep -qF "WARNING:"; then
 else
   pass "pre-commit stays quiet when README.md is staged"
 fi
+
+git reset -q README.md
+git add docs/ARCHITECTURE.md
+PRE_OUT_WITH_ARCH="$(bash "${FRESH_DIR}/.githooks/pre-commit" 2>&1)"
+if echo "${PRE_OUT_WITH_ARCH}" | grep -qF "WARNING:"; then
+  fail "pre-commit should not warn when docs/ARCHITECTURE.md is staged"
+else
+  pass "pre-commit stays quiet when docs/ARCHITECTURE.md is staged"
+fi
+
+echo "SECRET=123" > "${FRESH_DIR}/.env"
+git add -f "${FRESH_DIR}/.env"
+if bash "${FRESH_DIR}/.githooks/pre-commit" 2>/dev/null; then
+  fail "pre-commit should block staged .env file"
+else
+  pass "pre-commit blocks staged .env file"
+fi
+git reset -q "${FRESH_DIR}/.env"
+rm -f "${FRESH_DIR}/.env"
+
+echo "EXAMPLE=123" > "${FRESH_DIR}/.env.example"
+git add "${FRESH_DIR}/.env.example"
+if bash "${FRESH_DIR}/.githooks/pre-commit" >/dev/null 2>&1; then
+  pass "pre-commit allows .env.example"
+else
+  fail "pre-commit should allow .env.example"
+fi
+git reset -q "${FRESH_DIR}/.env.example"
+
+printf -- "-----BEGIN %s PRIVATE KEY-----\nMIIEowIBAAKCAQEA\n-----END %s PRIVATE KEY-----\n" "RSA" "RSA" > "${FRESH_DIR}/leak.txt"
+git add "${FRESH_DIR}/leak.txt"
+if bash "${FRESH_DIR}/.githooks/pre-commit" 2>/dev/null; then
+  fail "pre-commit should block staged private key"
+else
+  pass "pre-commit blocks staged private key"
+fi
+git reset -q "${FRESH_DIR}/leak.txt"
+rm -f "${FRESH_DIR}/leak.txt"
 
 echo "=== 5. Test .githooks/pre-push (PR-only main branch) ==="
 if printf "refs/heads/main 1111 refs/heads/main 0000\n" | bash "${REPO_DIR}/.githooks/pre-push" 2>/dev/null; then
@@ -221,6 +308,26 @@ assert_contains "${REPO_DIR}/ui-references/README.md" "## References" "ui-refere
 assert_contains "${REPO_DIR}/ui-references/index.html" "sandbox" "index.html isolates previews with sandboxed iframe"
 assert_contains "${REPO_DIR}/ui-references/index.html" "srcdoc" "index.html renders exact HTML/CSS/JS via srcdoc"
 assert_contains "${REPO_DIR}/ui-references/index.html" "Copy Prompt" "index.html includes AI Prompt copy button"
+
+echo "=== 8. Test AGENTS.md line limit & script syntax ==="
+AGENTS_LINES="$(wc -l < "${REPO_DIR}/AGENTS.md" | tr -d ' ')"
+if [ "${AGENTS_LINES}" -le 150 ]; then
+  pass "AGENTS.md is ${AGENTS_LINES} lines (<= 150)"
+else
+  fail "AGENTS.md exceeds 150 lines (${AGENTS_LINES})"
+fi
+
+if bash -n "${REPO_DIR}"/scripts/*.sh "${REPO_DIR}"/.githooks/* "${REPO_DIR}"/tests/run_tests.sh; then
+  pass "bash -n syntax check passed for all shell scripts and hooks"
+else
+  fail "bash -n syntax check failed"
+fi
+
+if python3 -m py_compile "${REPO_DIR}/scripts/mine_transcripts.py"; then
+  pass "python3 py_compile passed for scripts/mine_transcripts.py"
+else
+  fail "python3 py_compile failed for scripts/mine_transcripts.py"
+fi
 
 echo ""
 echo "Summary: ${PASS_COUNT} passed, ${FAIL_COUNT} failed"
