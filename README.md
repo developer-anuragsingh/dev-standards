@@ -60,7 +60,6 @@ bash tests/run_tests.sh
 ## Project Structure
 <!-- AUTO:STRUCTURE:START -->
 ```text
-.DS_Store
 .release-please-manifest.json
 AGENTS.md
 CHANGELOG.md
@@ -72,9 +71,6 @@ docs/ARCHITECTURE.md
 docs/DECISIONS.md
 docs/DESIGN_SYSTEM.md
 release-please-config.json
-reports
-reports/idle_digest.md
-reports/session_signals_index.json
 rules
 rules/memory-backend.md
 rules/memory-core.md
