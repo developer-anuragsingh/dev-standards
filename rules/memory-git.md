@@ -8,6 +8,7 @@ description: Git workflow, branching, commit hygiene, and release safety rules a
 ## Adopted Practices
 - Make small, atomic commits using **Conventional Commits** (`feat:`, `fix:`, `docs:`, `chore:`, `test:`, `refactor:`, `ci:`) so `release-please` can auto-generate `CHANGELOG.md`.
 - **PR-Only Main Branch**: Never push commits directly to `main` or `master` (blocked by `.githooks/pre-push`). Always push to a feature branch and merge via Pull Request.
+- **Auto-Delete Merged PR Branches**: Every project includes `.github/workflows/delete-merged-branch.yml` so merged PR head branches are automatically deleted on close.
 - **Standard Project Docs**: Every project must maintain `README.md` (with `<!-- AUTO:VERSION -->` and `<!-- AUTO:STRUCTURE -->` markers), `ROADMAP.md` (checkboxes), and `CHANGELOG.md`, kept in sync via `.github/workflows/release-please.yml` and `.github/workflows/docs-sync.yml`.
 - Run lint, typecheck, and targeted tests before committing or opening a PR.
 - Gate production deployments in CI with automated E2E/smoke tests (e.g., Playwright smoke tests before Hosting deploy).

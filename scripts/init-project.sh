@@ -95,6 +95,7 @@ fi
 
 cp "${REPO_DIR}/.github/workflows/release-please.yml" "${PROJECT_DIR}/.github/workflows/release-please.yml"
 cp "${REPO_DIR}/.github/workflows/docs-sync.yml" "${PROJECT_DIR}/.github/workflows/docs-sync.yml"
+cp "${REPO_DIR}/.github/workflows/delete-merged-branch.yml" "${PROJECT_DIR}/.github/workflows/delete-merged-branch.yml"
 
 # Populate README AUTO markers immediately
 bash "${PROJECT_DIR}/scripts/sync-docs.sh" --repo-dir "${PROJECT_DIR}"

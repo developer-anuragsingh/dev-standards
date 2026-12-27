@@ -43,6 +43,7 @@ Copies shared rules, starter `AGENTS.md`, `CHANGELOG.md`, `ROADMAP.md`, `README.
 - **PR-Only Main Branch**: Direct pushes to `main`/`master` are blocked locally by `.githooks/pre-push`; all changes go through Pull Requests.
 - **Automated Changelog**: `release-please` (`release-type: simple`) opens Release PRs on `main` and updates `CHANGELOG.md` + version tags on merge.
 - **Zero-Token Doc Sync**: `.github/workflows/docs-sync.yml` runs `scripts/sync-docs.sh` on `main` merges and closed issues/PRs to update `README.md` markers and `ROADMAP.md` checkboxes.
+- **Auto-Delete Merged Branches**: `.github/workflows/delete-merged-branch.yml` automatically deletes same-repo head branches when a Pull Request is merged.
 
 ## Testing
 
@@ -58,11 +59,15 @@ bash tests/run_tests.sh
 ## Project Structure
 <!-- AUTO:STRUCTURE:START -->
 ```text
+.DS_Store
 .release-please-manifest.json
 CHANGELOG.md
 README.md
 ROADMAP.md
 release-please-config.json
+reports
+reports/idle_digest.md
+reports/session_signals_index.json
 rules
 rules/memory-backend.md
 rules/memory-core.md
