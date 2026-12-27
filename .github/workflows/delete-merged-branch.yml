@@ -16,6 +16,7 @@ jobs:
       github.event.pull_request.head.ref != 'main' &&
       github.event.pull_request.head.ref != 'master'
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - name: Delete merged head branch
         env:
