@@ -25,5 +25,5 @@ trigger: always_on
   1. Repeated mistakes or regressions that were just fixed.
   2. New best practices adopted in UI, Frontend, Backend, Security, or Git workflows.
   3. Token/context waste (reading whole files without `grep -rn`/`rg -n`, redundant tool calls, un-delegated broad searches).
-- **Action**: Proactively flag the lesson to the user and offer to record it in `/Users/param/Developer/AI/global-agent-memory/rules/` (in the matching `memory-*.md` file) and commit it to Git so it is never repeated in future projects.
+- **Action**: Proactively flag the lesson to the user and offer to record it in `/Users/param/Developer/AI/dev-standards/rules/` (in the matching `memory-*.md` file) and commit it to Git so it is never repeated in future projects.
 - Keep entries concise and deduplicated; merge or prune obsolete rules when updating.
