@@ -17,7 +17,7 @@ from collections import Counter
 from datetime import datetime, timezone
 
 BRAIN_DIR = os.path.expanduser("~/.gemini/antigravity/brain")
-REPO_DIR = "/Users/param/Developer/AI/global-agent-memory"
+REPO_DIR = "/Users/param/Developer/AI/dev-standards"
 REPORTS_DIR = os.path.join(REPO_DIR, "reports")
 INDEX_PATH = os.path.join(REPORTS_DIR, "session_signals_index.json")
 DIGEST_PATH = os.path.join(REPORTS_DIR, "idle_digest.md")

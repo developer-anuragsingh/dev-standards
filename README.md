@@ -1,6 +1,6 @@
-# Global Agent Memory
+# Dev Standards
 
-A portable, Git-backed memory system (`global-agent-memory`) for Antigravity across multiple projects and tech stacks.
+A portable, Git-backed engineering and AI-agent standards template (`dev-standards`) across multiple projects and tech stacks.
 
 ## Version & Changelog
 <!-- AUTO:VERSION:START -->

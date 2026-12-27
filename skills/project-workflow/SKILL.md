@@ -8,7 +8,7 @@ description: Standard step-by-step project execution and recursive improvement w
 Follow these steps in order for every project:
 
 1. **Bootstrap & Sync (Start of Project)**
-   - Ensure global rules are synced (`/Users/param/Developer/AI/global-agent-memory/scripts/sync-global.sh`), and run `/Users/param/Developer/AI/global-agent-memory/scripts/init-project.sh <project-path>` on every new or existing project to set up `.agents/rules/`, `AGENTS.md`, `CHANGELOG.md`, `ROADMAP.md`, `README.md`, `.githooks/`, and `.github/workflows/`.
+   - Ensure global rules are synced (`/Users/param/Developer/AI/dev-standards/scripts/sync-global.sh`), and run `/Users/param/Developer/AI/dev-standards/scripts/init-project.sh <project-path>` on every new or existing project to set up `.agents/rules/`, `AGENTS.md`, `CHANGELOG.md`, `ROADMAP.md`, `README.md`, `.githooks/`, and `.github/workflows/`.
    - Maintain a concise `AGENTS.md` at the project root with **only** project-specific details: tech stack, `lint` / `typecheck` / `test` / `build` commands, and local overrides.
 
 2. **Plan & Boundary Check (Before Coding)**
@@ -24,5 +24,5 @@ Follow these steps in order for every project:
    - For UI changes, verify layout, console/network, and states (loading, empty, error) via E2E or browser tools.
 
 5. **Retrospective & Sync (After Fixes or New Patterns)**
-   - Whenever a non-trivial bug is fixed or a better pattern is adopted, generalize the lesson (without project secrets) into `/Users/param/Developer/AI/global-agent-memory/rules/memory-*.md`.
-   - Deduplicate existing bullets, then commit using Conventional Commits and push via a Pull Request to `global-agent-memory` so future projects inherit it automatically.
+   - Whenever a non-trivial bug is fixed or a better pattern is adopted, generalize the lesson (without project secrets) into `/Users/param/Developer/AI/dev-standards/rules/memory-*.md`.
+   - Deduplicate existing bullets, then commit using Conventional Commits and push via a Pull Request to `dev-standards` so future projects inherit it automatically.
