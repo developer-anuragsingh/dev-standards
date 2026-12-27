@@ -94,6 +94,11 @@ fi
 cp "${REPO_DIR}/.github/workflows/release-please.yml" "${PROJECT_DIR}/.github/workflows/release-please.yml"
 cp "${REPO_DIR}/.github/workflows/docs-sync.yml" "${PROJECT_DIR}/.github/workflows/docs-sync.yml"
 cp "${REPO_DIR}/.github/workflows/delete-merged-branch.yml" "${PROJECT_DIR}/.github/workflows/delete-merged-branch.yml"
+cp "${REPO_DIR}/.github/workflows/pr-lint.yml" "${PROJECT_DIR}/.github/workflows/pr-lint.yml"
+cp "${REPO_DIR}/.github/pull_request_template.md" "${PROJECT_DIR}/.github/pull_request_template.md"
+if [ ! -f "${PROJECT_DIR}/.github/dependabot.yml" ]; then
+  cp "${REPO_DIR}/.github/dependabot.yml" "${PROJECT_DIR}/.github/dependabot.yml"
+fi
 
 # Populate README AUTO markers immediately
 bash "${PROJECT_DIR}/scripts/sync-docs.sh" --repo-dir "${PROJECT_DIR}"
