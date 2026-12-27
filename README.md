@@ -60,15 +60,11 @@ bash tests/run_tests.sh
 ## Project Structure
 <!-- AUTO:STRUCTURE:START -->
 ```text
-.DS_Store
 .release-please-manifest.json
 CHANGELOG.md
 README.md
 ROADMAP.md
 release-please-config.json
-reports
-reports/idle_digest.md
-reports/session_signals_index.json
 rules
 rules/memory-backend.md
 rules/memory-core.md
