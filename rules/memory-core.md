@@ -19,6 +19,7 @@ trigger: always_on
 - **Ultra-Concise Replies**: Answer in 1–2 words maximum unless the user explicitly asks for an explanation or details.
 - **Tool & Sandbox Discipline**: Never retry an identical failing CLI/tool call; diagnose root cause after 1 failure (if `rg` fails in sandbox with `exit 127`/permission error, fall back to `grep -rn` or `git grep`). Read exact target lines before `edit_file`, keep `Edits` non-overlapping, batch edits to one file, and ensure `StartLine <= EndLine`.
 - **Proof-Backed & Multi-Item Verification**: Trace exact execution paths for recurring bugs, verify multi-item/boundary cases (e.g., 2nd/3rd/max records) + localhost console/network logs before reporting done, and name exact secret/property keys in setup guides.
+- **Project Bootstrap Check**: When starting work in any project repo (excluding `dev-standards` itself), check if `.agents/rules/`, `.githooks/`, `.github/workflows/pr-lint.yml`, and `.github/workflows/delete-merged-branch.yml` are present; if missing (new or existing project), offer/run `bash /Users/param/Developer/AI/dev-standards/scripts/init-project.sh <project-dir>` so standards, hooks, and workflows stay aligned.
 
 ## 2. Proactive Recursive Improvement Tracking
 - During any session, watch for:
