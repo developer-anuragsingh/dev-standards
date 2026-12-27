@@ -86,9 +86,7 @@ fi
 cp "${REPO_DIR}/scripts/sync-docs.sh" "${PROJECT_DIR}/scripts/sync-docs.sh"
 chmod +x "${PROJECT_DIR}/scripts/sync-docs.sh"
 
-if [ ! -f "${PROJECT_DIR}/release-please-config.json" ]; then
-  cp "${REPO_DIR}/release-please-config.json" "${PROJECT_DIR}/release-please-config.json"
-fi
+cp "${REPO_DIR}/release-please-config.json" "${PROJECT_DIR}/release-please-config.json"
 if [ ! -f "${PROJECT_DIR}/.release-please-manifest.json" ]; then
   cp "${REPO_DIR}/.release-please-manifest.json" "${PROJECT_DIR}/.release-please-manifest.json"
 fi
