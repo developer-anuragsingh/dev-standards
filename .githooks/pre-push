@@ -7,7 +7,7 @@ if [ "${ALLOW_DIRECT_PUSH:-0}" = "1" ]; then
   exit 0
 fi
 
-while read -r local_ref local_sha remote_ref remote_sha; do
+while read -r _ _ remote_ref _; do
   if [ "${remote_ref}" = "refs/heads/main" ] || [ "${remote_ref}" = "refs/heads/master" ]; then
     echo "ERROR: Direct push to ${remote_ref#refs/heads/} is blocked." >&2
     echo "  Push to a feature branch and open a Pull Request instead." >&2
