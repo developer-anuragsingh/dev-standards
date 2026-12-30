@@ -181,7 +181,7 @@ cd "${FRESH_DIR}"
 echo "console.log(1);" > app.js
 git add app.js
 PRE_OUT="$(bash "${FRESH_DIR}/.githooks/pre-commit" 2>&1)"
-if echo "${PRE_OUT}" | grep -qF "WARNING:"; then
+if grep -qF "WARNING:" <<< "${PRE_OUT}"; then
   pass "pre-commit warns when code changes without docs"
 else
   fail "pre-commit should warn when code changes without docs"
@@ -189,7 +189,7 @@ fi
 
 git add README.md
 PRE_OUT_WITH_DOC="$(bash "${FRESH_DIR}/.githooks/pre-commit" 2>&1)"
-if echo "${PRE_OUT_WITH_DOC}" | grep -qF "WARNING:"; then
+if grep -qF "WARNING:" <<< "${PRE_OUT_WITH_DOC}"; then
   fail "pre-commit should not warn when README.md is staged"
 else
   pass "pre-commit stays quiet when README.md is staged"
@@ -198,7 +198,7 @@ fi
 git reset -q README.md
 git add docs/ARCHITECTURE.md
 PRE_OUT_WITH_ARCH="$(bash "${FRESH_DIR}/.githooks/pre-commit" 2>&1)"
-if echo "${PRE_OUT_WITH_ARCH}" | grep -qF "WARNING:"; then
+if grep -qF "WARNING:" <<< "${PRE_OUT_WITH_ARCH}"; then
   fail "pre-commit should not warn when docs/ARCHITECTURE.md is staged"
 else
   pass "pre-commit stays quiet when docs/ARCHITECTURE.md is staged"
@@ -317,7 +317,11 @@ else
   fail "AGENTS.md exceeds 150 lines (${AGENTS_LINES})"
 fi
 
-if bash -n "${REPO_DIR}"/scripts/*.sh "${REPO_DIR}"/.githooks/* "${REPO_DIR}"/tests/run_tests.sh; then
+SYNTAX_OK=1
+for script in "${REPO_DIR}"/scripts/*.sh "${REPO_DIR}"/.githooks/* "${REPO_DIR}"/tests/run_tests.sh; do
+  bash -n "${script}" || SYNTAX_OK=0
+done
+if [ "${SYNTAX_OK}" -eq 1 ]; then
   pass "bash -n syntax check passed for all shell scripts and hooks"
 else
   fail "bash -n syntax check failed"
@@ -327,6 +331,237 @@ if python3 -m py_compile "${REPO_DIR}/scripts/mine_transcripts.py"; then
   pass "python3 py_compile passed for scripts/mine_transcripts.py"
 else
   fail "python3 py_compile failed for scripts/mine_transcripts.py"
+fi
+
+echo "=== 9. Test init-project.sh keeps existing shared files ==="
+KEEP_DIR="${TMP_ROOT}/keep-project"
+mkdir -p "${KEEP_DIR}/.github/workflows" "${KEEP_DIR}/.githooks"
+git -C "${KEEP_DIR}" init -q
+git -C "${KEEP_DIR}" config core.hooksPath .husky
+echo "# my workflow" > "${KEEP_DIR}/.github/workflows/pr-lint.yml"
+echo "# my hook" > "${KEEP_DIR}/.githooks/pre-commit"
+bash "${REPO_DIR}/scripts/init-project.sh" "${KEEP_DIR}" > /dev/null
+assert_contains "${KEEP_DIR}/.github/workflows/pr-lint.yml" "# my workflow" "existing workflow preserved"
+assert_contains "${KEEP_DIR}/.githooks/pre-commit" "# my hook" "existing hook preserved"
+if [ "$(git -C "${KEEP_DIR}" config core.hooksPath)" = ".husky" ]; then
+  pass "existing core.hooksPath preserved"
+else
+  fail "existing core.hooksPath was changed"
+fi
+bash "${REPO_DIR}/scripts/init-project.sh" --force "${KEEP_DIR}" > /dev/null
+assert_contains "${KEEP_DIR}/.github/workflows/pr-lint.yml" "PR Title Lint" "--force overwrites workflow"
+
+echo "=== 10. Test pre-commit secret patterns ==="
+SECRET_DIR="${TMP_ROOT}/secret-project"
+mkdir -p "${SECRET_DIR}"
+git -C "${SECRET_DIR}" init -q
+FILLER="abcdefghijklmnopqrstuvwxyz0123456789"
+# Prefixes are split so this file does not trip the hook itself.
+for token in "sk-""ant-${FILLER}" "sk-""proj-${FILLER}" "github_""pat_${FILLER}" "AK""IAABCDEFGHIJKLMNOP"; do
+  echo "${token}" > "${SECRET_DIR}/config.txt"
+  git -C "${SECRET_DIR}" add config.txt
+  OUT="$(cd "${SECRET_DIR}" && bash "${REPO_DIR}/.githooks/pre-commit" 2>&1 || true)"
+  if grep -qF "Potential secret" <<< "${OUT}"; then
+    pass "pre-commit blocks secret prefix ${token:0:6}"
+  else
+    fail "pre-commit missed secret prefix ${token:0:6}"
+  fi
+done
+
+echo "=== 11. Audit regressions ==="
+HOOK_DIR="${TMP_ROOT}/hook-project"
+mkdir -p "${HOOK_DIR}"
+git -C "${HOOK_DIR}" init -q
+git -C "${HOOK_DIR}" config user.email t@example.com
+git -C "${HOOK_DIR}" config user.name t
+is_blocked() {
+  local out
+  if out="$(cd "${HOOK_DIR}" && bash "${REPO_DIR}/.githooks/pre-commit" 2>&1)"; then
+    return 1
+  fi
+  grep -qE 'Potential secret|Environment file' <<< "${out}"
+}
+hook_blocks() {
+  if is_blocked; then
+    pass "pre-commit blocks: $1"
+  else
+    fail "pre-commit missed: $1"
+  fi
+  git -C "${HOOK_DIR}" rm -r -q -f --cached . > /dev/null 2>&1 || true
+}
+TOKEN="gh""p_${FILLER}"
+{ echo "${TOKEN}"; head -c 300000 /dev/zero | tr '\0' 'a' | fold -w 80; } > "${HOOK_DIR}/big.txt"
+git -C "${HOOK_DIR}" add big.txt
+hook_blocks "token at the top of a large file"
+echo "${TOKEN}" > "${HOOK_DIR}/café notes.txt"
+git -C "${HOOK_DIR}" add "café notes.txt"
+hook_blocks "non-ASCII filename"
+for token in "${TOKEN}" "gh""o_${FILLER}" "AS""IAABCDEFGHIJKLMNOP" "xox""b-${FILLER}" "glp""at-${FILLER}"; do
+  echo "${token}" > "${HOOK_DIR}/token.txt"
+  git -C "${HOOK_DIR}" add token.txt
+  hook_blocks "prefix ${token:0:5}"
+done
+echo "SAFE=1" > "${HOOK_DIR}/settings.txt"
+git -C "${HOOK_DIR}" add settings.txt
+git -C "${HOOK_DIR}" commit -q -m "chore: seed"
+git -C "${HOOK_DIR}" mv settings.txt .env
+if is_blocked; then
+  pass "pre-commit blocks rename to .env"
+else
+  fail "pre-commit missed rename to .env"
+fi
+
+SYNC_DIR="${TMP_ROOT}/sync-project"
+mkdir -p "${SYNC_DIR}"
+printf '%s\n' "<!-- AUTO:VERSION:START -->" "old" "<!-- AUTO:VERSION:END --> " "keep me" > "${SYNC_DIR}/README.md"
+printf '%s\n' "- [ ] four (#4)" "- [ ] forty-two (#42)" > "${SYNC_DIR}/ROADMAP.md"
+bash "${REPO_DIR}/scripts/sync-docs.sh" --repo-dir "${SYNC_DIR}" --close-issue 4 > /dev/null 2>&1
+assert_contains "${SYNC_DIR}/README.md" "keep me" "malformed marker leaves README content"
+assert_contains "${SYNC_DIR}/ROADMAP.md" "- [x] four (#4)" "issue 4 ticked"
+assert_contains "${SYNC_DIR}/ROADMAP.md" "- [ ] forty-two (#42)" "issue 42 not ticked by issue 4"
+
+OWN_DIR="${TMP_ROOT}/own-hooks-project"
+mkdir -p "${OWN_DIR}/.github/workflows"
+git -C "${OWN_DIR}" init -q
+echo "# mine" > "${OWN_DIR}/.git/hooks/pre-commit"
+echo "# mine" > "${OWN_DIR}/AGENTS.md"
+echo 'BODY="${{ github.event.pull_request.body }}"' > "${OWN_DIR}/.github/workflows/docs-sync.yml"
+OUT="$(bash "${REPO_DIR}/scripts/init-project.sh" "${OWN_DIR}" 2>&1)"
+if [ -z "$(git -C "${OWN_DIR}" config core.hooksPath || true)" ]; then
+  pass "own .git/hooks stay active"
+else
+  fail "own .git/hooks were disabled"
+fi
+case "${OUT}" in
+  *"SECURITY WARNING"*) pass "old vulnerable docs-sync.yml reported" ;;
+  *) fail "old vulnerable docs-sync.yml not reported" ;;
+esac
+bash "${REPO_DIR}/scripts/init-project.sh" --force "${OWN_DIR}" > /dev/null
+assert_contains "${OWN_DIR}/AGENTS.md" "# mine" "--force keeps AGENTS.md"
+assert_contains "${OWN_DIR}/.release-please-manifest.json" "0.1.0" "new project starts at 0.1.0"
+
+if (cd "${TMP_ROOT}" && bash "${REPO_DIR}/scripts/init-project.sh" --froce > /dev/null 2>&1); then
+  fail "unknown flag accepted"
+else
+  pass "unknown flag rejected"
+fi
+
+if [ -n "$(grep -rhE '\$\{\{[^}]*(\.body|\.title|head\.ref|head_ref|\.label)' "${REPO_DIR}/.github/workflows" | grep -vE '^[[:space:]]+[A-Z_]+: \$\{\{' || true)" ]; then
+  fail "workflow interpolates free-text event data outside env:"
+else
+  pass "workflows pass free-text event data only through env:"
+fi
+
+echo "=== 12. CI secret scan and pinned actions ==="
+assert_file "${FRESH_DIR}/.github/workflows/secret-scan.yml"
+git -C "${HOOK_DIR}" rm -r -q -f --cached . > /dev/null 2>&1 || true
+git -C "${HOOK_DIR}" reset -q
+echo "${TOKEN}" > "${HOOK_DIR}/leak.txt"
+git -C "${HOOK_DIR}" add leak.txt
+git -C "${HOOK_DIR}" commit -q -m "chore: leak"
+if (cd "${HOOK_DIR}" && bash "${REPO_DIR}/scripts/scan-secrets.sh" --all > /dev/null 2>&1); then
+  fail "--all missed a committed secret"
+else
+  pass "--all finds a committed secret"
+fi
+if (cd "${REPO_DIR}" && bash scripts/scan-secrets.sh --all > /dev/null 2>&1); then
+  pass "--all is clean on this repository"
+else
+  fail "--all reports a secret in this repository"
+fi
+if [ -n "$(grep -rhE '^[[:space:]]*(- )?uses:' "${REPO_DIR}/.github/workflows" | grep -vE '@[0-9a-f]{40}( |$)' || true)" ]; then
+  fail "workflow action not pinned to a commit SHA"
+else
+  pass "workflow actions are pinned to commit SHAs"
+fi
+
+echo "=== 13. Second audit regressions ==="
+SCAN="${REPO_DIR}/scripts/scan-secrets.sh"
+assert_file "${FRESH_DIR}/scripts/scan-secrets.sh"
+assert_contains "${REPO_DIR}/.github/workflows/secret-scan.yml" "run: bash scripts/scan-secrets.sh --all" "CI runs the scanner"
+assert_contains "${REPO_DIR}/.github/workflows/delete-merged-branch.yml" 'refs/heads/${REF}' "branch name is encoded before delete"
+
+mkdir -p "${TMP_ROOT}/not-a-repo"
+if (cd "${TMP_ROOT}/not-a-repo" && GIT_CEILING_DIRECTORIES="${TMP_ROOT}" bash "${SCAN}" --all > /dev/null 2>&1); then
+  fail "scan passed outside a git repository"
+else
+  pass "scan fails when git fails"
+fi
+
+git -C "${HOOK_DIR}" rm -r -q -f --cached . > /dev/null 2>&1 || true
+echo "gh""s_12345_${FILLER:0:10}.${FILLER}.${FILLER}" > "${HOOK_DIR}/app.txt"
+git -C "${HOOK_DIR}" add app.txt
+hook_blocks "installation token with JWT body"
+echo "/static/tas""k-0123456789abcdef0123456789.js" > "${HOOK_DIR}/asset.txt"
+echo "x" > "${HOOK_DIR}/-n"
+git -C "${HOOK_DIR}" add -- asset.txt -n
+if (cd "${HOOK_DIR}" && bash "${SCAN}" > /dev/null 2>&1); then
+  pass "no false positive on task- names or option-like filenames"
+else
+  fail "false positive on task- names or option-like filenames"
+fi
+
+mkdir -p "${HOOK_DIR}/sub"
+echo "${TOKEN}" > "${HOOK_DIR}/root.txt"
+git -C "${HOOK_DIR}" add root.txt
+if (cd "${HOOK_DIR}/sub" && bash "${SCAN}" --all > /dev/null 2>&1); then
+  fail "scan from a subdirectory missed a secret"
+else
+  pass "scan from a subdirectory covers the whole repository"
+fi
+git -C "${HOOK_DIR}" rm -r -q -f --cached . > /dev/null 2>&1 || true
+git -C "${HOOK_DIR}" add root.txt
+echo "root.txt" > "${HOOK_DIR}/.secretscanignore"
+if (cd "${HOOK_DIR}" && bash "${SCAN}" > /dev/null 2>&1); then
+  pass ".secretscanignore skips listed paths"
+else
+  fail ".secretscanignore not honoured"
+fi
+rm -f "${HOOK_DIR}/.secretscanignore"
+git -C "${HOOK_DIR}" rm -r -q -f --cached . > /dev/null 2>&1 || true
+
+LINK_BLOB="$(echo target | git -C "${HOOK_DIR}" hash-object -w --stdin)"
+git -C "${HOOK_DIR}" update-index --add --cacheinfo "120000,${LINK_BLOB},link"
+git -C "${HOOK_DIR}" commit -q -m "chore: link"
+FILE_BLOB="$(echo "${TOKEN}" | git -C "${HOOK_DIR}" hash-object -w --stdin)"
+git -C "${HOOK_DIR}" update-index --add --cacheinfo "100644,${FILE_BLOB},link"
+hook_blocks "secret added by a type change"
+
+FORCE_DIR="${TMP_ROOT}/force-project"
+mkdir -p "${FORCE_DIR}/.githooks"
+git -C "${FORCE_DIR}" init -q
+git -C "${FORCE_DIR}" config core.hooksPath .husky
+echo "# my hook" > "${FORCE_DIR}/.githooks/pre-commit"
+OUT="$(bash "${REPO_DIR}/scripts/init-project.sh" "${FORCE_DIR}" 2>&1)"
+if grep -qF "Kept 1 existing file" <<< "${OUT}"; then pass "kept files are listed"; else fail "kept files not listed"; fi
+bash "${REPO_DIR}/scripts/init-project.sh" --force "${FORCE_DIR}" > /dev/null
+assert_contains "${FORCE_DIR}/.githooks/pre-commit" "scan-secrets.sh" "--force updates the hook"
+if [ "$(git -C "${FORCE_DIR}" config core.hooksPath)" = ".githooks" ]; then
+  pass "--force switches core.hooksPath"
+else
+  fail "--force did not switch core.hooksPath"
+fi
+
+SYNC_HOME="${TMP_ROOT}/sync-home"
+mkdir -p "${SYNC_HOME}/.gemini/config/rules"
+echo "# own rule" > "${SYNC_HOME}/.gemini/config/rules/memory-core.md"
+HOME="${SYNC_HOME}" bash "${REPO_DIR}/scripts/sync-global.sh" > /dev/null
+HOME="${SYNC_HOME}" bash "${REPO_DIR}/scripts/sync-global.sh" > /dev/null
+if grep -rqF "# own rule" "${SYNC_HOME}/.gemini/config/backup"; then
+  pass "sync-global backs up an own rule"
+else
+  fail "sync-global lost an own rule"
+fi
+if [ -e "${SYNC_HOME}/.gemini/config/skills/project-workflow/project-workflow" ]; then
+  fail "sync-global nested a skill inside itself"
+else
+  pass "sync-global is safe to run twice"
+fi
+
+if git -C "${REPO_DIR}" grep -qF "/Users/""param" -- . ; then
+  fail "hardcoded personal path in tracked files"
+else
+  pass "no hardcoded personal paths"
 fi
 
 echo ""

@@ -29,26 +29,26 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: main
 
-      - name: Collect closed issue numbers
-        id: issues
-        run: |
-          ARGS=""
-          if [ "${{ github.event_name }}" = "issues" ] && [ -n "${{ github.event.issue.number }}" ]; then
-            ARGS="--close-issue ${{ github.event.issue.number }}"
-          elif [ "${{ github.event_name }}" = "pull_request" ] && [ "${{ github.event.pull_request.merged }}" = "true" ]; then
-            BODY="${{ github.event.pull_request.body }}"
-            for num in $(echo "$BODY" | grep -oiE '(closes|fixes|resolves)[[:space:]]+#[0-9]+' | grep -oE '[0-9]+' || true); do
-              ARGS="${ARGS} --close-issue ${num}"
-            done
-          fi
-          echo "args=${ARGS}" >> "$GITHUB_OUTPUT"
-
       - name: Run deterministic doc sync
-        run: bash scripts/sync-docs.sh ${{ steps.issues.outputs.args }}
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+          PR_MERGED: ${{ github.event.pull_request.merged }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: |
+          ARGS=()
+          if [ "${EVENT_NAME}" = "issues" ] && [[ "${ISSUE_NUMBER}" =~ ^[0-9]+$ ]]; then
+            ARGS+=(--close-issue "${ISSUE_NUMBER}")
+          elif [ "${EVENT_NAME}" = "pull_request" ] && [ "${PR_MERGED}" = "true" ]; then
+            while IFS= read -r num; do
+              [ -n "${num}" ] && ARGS+=(--close-issue "${num}")
+            done < <(printf '%s\n' "${PR_BODY}" | grep -oiE '(closes|fixes|resolves)[[:space:]]+#[0-9]+' | grep -oE '[0-9]+' || true)
+          fi
+          bash scripts/sync-docs.sh "${ARGS[@]}"
 
       - name: Commit synced docs if changed
         run: |

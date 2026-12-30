@@ -17,7 +17,7 @@ from collections import Counter
 from datetime import datetime, timezone
 
 BRAIN_DIR = os.path.expanduser("~/.gemini/antigravity/brain")
-REPO_DIR = "/Users/param/Developer/AI/dev-standards"
+REPO_DIR = os.path.dirname(os.path.dirname(os.path.realpath(__file__)))
 REPORTS_DIR = os.path.join(REPO_DIR, "reports")
 INDEX_PATH = os.path.join(REPORTS_DIR, "session_signals_index.json")
 DIGEST_PATH = os.path.join(REPORTS_DIR, "idle_digest.md")
@@ -28,7 +28,7 @@ IDLE_THRESHOLD_SEC = 3600
 
 
 def extract_session(path: str) -> dict:
-    sid = path.split("/")[-4]
+    sid = os.path.normpath(path).split(os.sep)[-4]
     user_inputs = []
     errors = []
     cmd_failures = []
@@ -158,7 +158,7 @@ def run_stop_mode() -> None:
     if tpath and os.path.exists(tpath):
         index = load_index()
         mtime = os.path.getmtime(tpath)
-        sid = tpath.split("/")[-4]
+        sid = os.path.normpath(tpath).split(os.sep)[-4]
         prev = index.get(sid)
         if not prev or mtime > prev.get("mtime", 0):
             index[sid] = extract_session(tpath)
@@ -177,7 +177,7 @@ def run_idle_mode(min_idle_sec: int) -> None:
         mtime = os.path.getmtime(p)
         if now - mtime < min_idle_sec:
             continue
-        sid = p.split("/")[-4]
+        sid = os.path.normpath(p).split(os.sep)[-4]
         prev = index.get(sid)
         if not prev or mtime > prev.get("mtime", 0):
             index[sid] = extract_session(p)

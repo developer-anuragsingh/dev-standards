@@ -2,6 +2,7 @@
 set -euo pipefail
 
 WEB_MODE=0
+FORCE=0
 PROJECT_DIR=""
 
 for arg in "$@"; do
@@ -9,11 +10,18 @@ for arg in "$@"; do
     --web)
       WEB_MODE=1
       ;;
+    --force)
+      FORCE=1
+      ;;
+    -*)
+      echo "Usage: $0 [--web] [--force] <path-to-project>"
+      exit 1
+      ;;
     *)
       if [ -z "${PROJECT_DIR}" ]; then
         PROJECT_DIR="${arg}"
       else
-        echo "Usage: $0 [--web] <path-to-project>"
+        echo "Usage: $0 [--web] [--force] <path-to-project>"
         exit 1
       fi
       ;;
@@ -21,7 +29,7 @@ for arg in "$@"; do
 done
 
 if [ -z "${PROJECT_DIR}" ]; then
-  echo "Usage: $0 [--web] <path-to-project>"
+  echo "Usage: $0 [--web] [--force] <path-to-project>"
   exit 1
 fi
 
@@ -29,7 +37,23 @@ REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 RULES_DEST="${PROJECT_DIR}/.agents/rules"
 
 mkdir -p "${RULES_DEST}" "${PROJECT_DIR}/.githooks" "${PROJECT_DIR}/.github/workflows" "${PROJECT_DIR}/scripts" "${PROJECT_DIR}/docs" "${PROJECT_DIR}/specs"
-cp "${REPO_DIR}/rules/"*.md "${RULES_DEST}/"
+KEPT=()
+
+# Copy a shared file only when the destination is missing, unless --force is given.
+install_file() {
+  local src="$1" dest="$2"
+  if [ -e "${dest}" ] && [ "${FORCE}" -ne 1 ]; then
+    if ! cmp -s "${src}" "${dest}"; then
+      KEPT+=("${dest}")
+    fi
+    return 0
+  fi
+  cp "${src}" "${dest}"
+}
+
+for rule in "${REPO_DIR}/rules/"*.md; do
+  install_file "${rule}" "${RULES_DEST}/$(basename "${rule}")"
+done
 
 if [ ! -f "${PROJECT_DIR}/AGENTS.md" ]; then
   cp "${REPO_DIR}/templates/AGENTS.md" "${PROJECT_DIR}/AGENTS.md"
@@ -121,31 +145,74 @@ EOF
 fi
 
 # Install local Git hooks (Conventional Commits, doc-sync reminder, PR-only push guard)
-cp "${REPO_DIR}/.githooks/"* "${PROJECT_DIR}/.githooks/"
-chmod +x "${PROJECT_DIR}/.githooks/"*
-if [ -d "${PROJECT_DIR}/.git" ]; then
-  git -C "${PROJECT_DIR}" config core.hooksPath .githooks || true
+for hook in "${REPO_DIR}/.githooks/"*; do
+  dest="${PROJECT_DIR}/.githooks/$(basename "${hook}")"
+  if [ ! -e "${dest}" ] || [ "${FORCE}" -eq 1 ]; then
+    install_file "${hook}" "${dest}"
+    chmod +x "${dest}"
+  else
+    install_file "${hook}" "${dest}"
+  fi
+done
+# .git is a file in worktrees and submodules, so test for existence, not for a directory.
+if [ -e "${PROJECT_DIR}/.git" ]; then
+  CURRENT_HOOKS="$(git -C "${PROJECT_DIR}" config core.hooksPath || true)"
+  OWN_HOOKS="$(cd "${PROJECT_DIR}" && find "$(git rev-parse --git-common-dir)/hooks" \( -type f -o -type l \) ! -name '*.sample' 2>/dev/null || true)"
+  if [ "${FORCE}" -eq 1 ] || { [ -z "${CURRENT_HOOKS}" ] && [ -z "${OWN_HOOKS}" ]; }; then
+    if [ -n "${CURRENT_HOOKS}" ] && [ "${CURRENT_HOOKS}" != ".githooks" ]; then
+      echo "Replacing core.hooksPath '${CURRENT_HOOKS}' with .githooks"
+    fi
+    if [ -n "${OWN_HOOKS}" ]; then
+      echo "Hooks in .git/hooks are no longer run because core.hooksPath is now .githooks"
+    fi
+    git -C "${PROJECT_DIR}" config core.hooksPath .githooks || true
+    if [ "$(git -C "${PROJECT_DIR}" config core.filemode || true)" = "false" ]; then
+      echo "Note: after 'git add', run 'git update-index --chmod=+x .githooks/*' so Linux/macOS clones can run the hooks."
+    fi
+  elif [ "${CURRENT_HOOKS}" != ".githooks" ]; then
+    echo "Kept existing Git hooks; .githooks is not active (use --force to switch)"
+  fi
 fi
+
+# Install the secret scanner used by the pre-commit hook and CI
+install_file "${REPO_DIR}/scripts/scan-secrets.sh" "${PROJECT_DIR}/scripts/scan-secrets.sh"
 
 # Install deterministic doc-sync script & GitHub Actions workflows
-cp "${REPO_DIR}/scripts/sync-docs.sh" "${PROJECT_DIR}/scripts/sync-docs.sh"
-chmod +x "${PROJECT_DIR}/scripts/sync-docs.sh"
-
-cp "${REPO_DIR}/release-please-config.json" "${PROJECT_DIR}/release-please-config.json"
-if [ ! -f "${PROJECT_DIR}/.release-please-manifest.json" ]; then
-  cp "${REPO_DIR}/.release-please-manifest.json" "${PROJECT_DIR}/.release-please-manifest.json"
+if [ ! -e "${PROJECT_DIR}/scripts/sync-docs.sh" ] || [ "${FORCE}" -eq 1 ]; then
+  install_file "${REPO_DIR}/scripts/sync-docs.sh" "${PROJECT_DIR}/scripts/sync-docs.sh"
+  chmod +x "${PROJECT_DIR}/scripts/sync-docs.sh"
+else
+  install_file "${REPO_DIR}/scripts/sync-docs.sh" "${PROJECT_DIR}/scripts/sync-docs.sh"
 fi
 
-cp "${REPO_DIR}/.github/workflows/release-please.yml" "${PROJECT_DIR}/.github/workflows/release-please.yml"
-cp "${REPO_DIR}/.github/workflows/docs-sync.yml" "${PROJECT_DIR}/.github/workflows/docs-sync.yml"
-cp "${REPO_DIR}/.github/workflows/delete-merged-branch.yml" "${PROJECT_DIR}/.github/workflows/delete-merged-branch.yml"
-cp "${REPO_DIR}/.github/workflows/pr-lint.yml" "${PROJECT_DIR}/.github/workflows/pr-lint.yml"
-cp "${REPO_DIR}/.github/pull_request_template.md" "${PROJECT_DIR}/.github/pull_request_template.md"
+for shared in \
+  release-please-config.json \
+  .github/workflows/release-please.yml \
+  .github/workflows/docs-sync.yml \
+  .github/workflows/delete-merged-branch.yml \
+  .github/workflows/pr-lint.yml \
+  .github/workflows/secret-scan.yml \
+  .github/pull_request_template.md; do
+  install_file "${REPO_DIR}/${shared}" "${PROJECT_DIR}/${shared}"
+done
+
+if [ ! -f "${PROJECT_DIR}/.release-please-manifest.json" ]; then
+  cp "${REPO_DIR}/templates/.release-please-manifest.json" "${PROJECT_DIR}/.release-please-manifest.json"
+fi
 if [ ! -f "${PROJECT_DIR}/.github/dependabot.yml" ]; then
   cp "${REPO_DIR}/.github/dependabot.yml" "${PROJECT_DIR}/.github/dependabot.yml"
 fi
 
 # Populate README AUTO markers immediately
-bash "${PROJECT_DIR}/scripts/sync-docs.sh" --repo-dir "${PROJECT_DIR}"
+bash "${REPO_DIR}/scripts/sync-docs.sh" --repo-dir "${PROJECT_DIR}"
+
+if [ "${#KEPT[@]}" -gt 0 ]; then
+  echo "Kept ${#KEPT[@]} existing file(s) that differ from dev-standards (use --force to overwrite):"
+  printf '  %s\n' "${KEPT[@]}"
+fi
+if grep -qF 'BODY="${{ github.event.pull_request.body }}"' "${PROJECT_DIR}/.github/workflows/docs-sync.yml" 2>/dev/null; then
+  echo "SECURITY WARNING: ${PROJECT_DIR}/.github/workflows/docs-sync.yml allows shell injection through the PR body." >&2
+  echo "  Replace it with ${REPO_DIR}/.github/workflows/docs-sync.yml" >&2
+fi
 
 echo "Shared rules, docs, hooks, and workflows synced to ${PROJECT_DIR}"

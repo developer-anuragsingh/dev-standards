@@ -25,6 +25,7 @@ See [ROADMAP.md](./ROADMAP.md) for current milestones and progress.
 ```bash
 ./scripts/sync-global.sh
 git config core.hooksPath .githooks
+# Add the "export DEV_STANDARDS_DIR=..." line printed by sync-global.sh to your shell profile.
 ```
 
 Symlinks `rules/*.md` into `~/.gemini/config/rules/`, `skills/*` into `~/.gemini/config/skills/`, and activates local Git hooks.
@@ -35,6 +36,8 @@ Symlinks `rules/*.md` into `~/.gemini/config/rules/`, `skills/*` into `~/.gemini
 ./scripts/init-project.sh /path/to/new-project
 ```
 
+Existing files are kept; pass `--force` to overwrite shared rules, hooks, and workflows with the latest copies and to switch `core.hooksPath` to `.githooks`. Projects set up earlier keep their old `docs-sync.yml`, which allowed shell injection through the PR body: replace that file.
+
 Copies shared rules, starter `AGENTS.md`, `CHANGELOG.md`, `ROADMAP.md`, `README.md` (upgrading existing docs to include auto-sync markers without overwriting user content), `.githooks/`, `.github/workflows/`, and `release-please` config.
 
 ## Automation & Git Policy
@@ -44,6 +47,7 @@ Copies shared rules, starter `AGENTS.md`, `CHANGELOG.md`, `ROADMAP.md`, `README.
 - **Automated Changelog**: `release-please` (`release-type: simple`) opens Release PRs on `main` and updates `CHANGELOG.md` + version tags on merge.
 - **Zero-Token Doc Sync**: `.github/workflows/docs-sync.yml` runs `scripts/sync-docs.sh` on `main` merges and closed issues/PRs to update `README.md` markers and `ROADMAP.md` checkboxes.
 - **Auto-Delete Merged Branches**: `.github/workflows/delete-merged-branch.yml` automatically deletes same-repo head branches when a Pull Request is merged.
+- **Secret Scan**: `.githooks/pre-commit` and `.github/workflows/secret-scan.yml` both run `scripts/scan-secrets.sh`, so a skipped local hook is still checked on the pull request (unless the pull request edits the scanner). It scans current files, not Git history; list false positives in `.secretscanignore`.
 - **PR Lint, Template & Dependabot**: `.github/workflows/pr-lint.yml` validates Conventional Commit PR titles, `.github/pull_request_template.md` standardizes PR checklists, and `.github/dependabot.yml` keeps GitHub Actions updated weekly.
 
 ## Testing
@@ -60,17 +64,18 @@ bash tests/run_tests.sh
 ## Project Structure
 <!-- AUTO:STRUCTURE:START -->
 ```text
-.release-please-manifest.json
 AGENTS.md
 CHANGELOG.md
 CLAUDE.md
-README.md
-ROADMAP.md
 docs
 docs/ARCHITECTURE.md
 docs/DECISIONS.md
 docs/DESIGN_SYSTEM.md
+LICENSE
+README.md
 release-please-config.json
+.release-please-manifest.json
+ROADMAP.md
 rules
 rules/memory-backend.md
 rules/memory-core.md
@@ -81,6 +86,8 @@ rules/tdd-bug-resolution.md
 scripts
 scripts/init-project.sh
 scripts/mine_transcripts.py
+scripts/__pycache__
+scripts/scan-secrets.sh
 scripts/sync-docs.sh
 scripts/sync-global.sh
 skills
@@ -90,20 +97,21 @@ specs
 specs/001-example-feature.md
 specs/_TEMPLATE.md
 templates
+templates/a11y.spec.ts
 templates/AGENTS.md
 templates/CHANGELOG.md
 templates/CLAUDE.md
-templates/README.md
-templates/ROADMAP.md
-templates/a11y.spec.ts
 templates/docs
+templates/README.md
+templates/.release-please-manifest.json
+templates/ROADMAP.md
 templates/specs
 tests
 tests/run_tests.sh
 ui-references
-ui-references/README.md
 ui-references/catalog.js
 ui-references/catalog.json
 ui-references/index.html
+ui-references/README.md
 ```
 <!-- AUTO:STRUCTURE:END -->
