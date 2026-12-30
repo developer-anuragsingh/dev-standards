@@ -23,3 +23,5 @@
 - Never log, commit, or sync project secrets, `.env` files, or API tokens into `rules/` or `reports/`.
 - Sandbox untrusted HTML previews in `ui-references/index.html` using `<iframe sandbox srcdoc="...">`.
 - Quote shell variables in all `.sh` scripts and use `set -euo pipefail` to prevent unsafe interpolation.
+
+`init-project.sh` keeps existing shared rules, hooks and workflows; `--force` overwrites them and switches `core.hooksPath` to `.githooks`.

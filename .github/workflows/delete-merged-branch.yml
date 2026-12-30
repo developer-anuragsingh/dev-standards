@@ -23,8 +23,9 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           HEAD_REF: ${{ github.event.pull_request.head.ref }}
         run: |
-          if gh api "repos/${GITHUB_REPOSITORY}/git/refs/heads/${HEAD_REF}" >/dev/null 2>&1; then
-            gh api -X DELETE "repos/${GITHUB_REPOSITORY}/git/refs/heads/${HEAD_REF}"
+          REF="$(jq -rn --arg ref "${HEAD_REF}" '$ref | @uri')"
+          if gh api "repos/${GITHUB_REPOSITORY}/git/refs/heads/${REF}" >/dev/null 2>&1; then
+            gh api -X DELETE "repos/${GITHUB_REPOSITORY}/git/refs/heads/${REF}"
             echo "Deleted merged branch: ${HEAD_REF}"
           else
             echo "Branch already deleted: ${HEAD_REF}"

@@ -1,7 +1,7 @@
 # dev-standards Agent Guidelines
 
 ## Stack & Commands
-- Stack: Bash (`init-project.sh`, `sync-docs.sh`, `sync-global.sh`, `run_tests.sh`), Python 3 (`mine_transcripts.py`), static HTML/CSS/JS (`ui-references/`), Markdown (`rules/`, `skills/`, `templates/`).
+- Stack: Bash (`init-project.sh`, `sync-docs.sh`, `sync-global.sh`, `scan-secrets.sh`, `run_tests.sh`), Python 3 (`mine_transcripts.py`), static HTML/CSS/JS (`ui-references/`), Markdown (`rules/`, `skills/`, `templates/`).
 - Test: `bash tests/run_tests.sh`
 - Sync docs & UI catalog: `bash scripts/sync-docs.sh --repo-dir .`
 - Sync global rules & skills: `bash scripts/sync-global.sh`
@@ -18,7 +18,7 @@
 - `specs/`: Feature specification template and example spec.
 
 ## Hard Rules
-- Never overwrite existing `AGENTS.md`, `README.md`, `CHANGELOG.md`, `ROADMAP.md`, `docs/`, or `specs/` files in `scripts/init-project.sh` — only create missing files or append missing markers.
+- Never overwrite existing `AGENTS.md`, `README.md`, `CHANGELOG.md`, `ROADMAP.md`, `docs/`, or `specs/` files in `scripts/init-project.sh` — only create missing files or append missing markers. Existing shared hooks and workflows are overwritten only with `--force`.
 - Keep `rules/*.md` concise and free of project-specific secrets or local paths.
 - Update `tests/run_tests.sh` whenever `init-project.sh`, `.githooks/`, or `sync-docs.sh` behavior changes.
 - Do not duplicate rules from `rules/*.md` inside this file.

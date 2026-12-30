@@ -57,7 +57,16 @@ replace_auto_block() {
   local start_marker="<!-- AUTO:${tag}:START -->"
   local end_marker="<!-- AUTO:${tag}:END -->"
 
-  if ! grep -qF "${start_marker}" "${file}" || ! grep -qF "${end_marker}" "${file}"; then
+  if ! grep -qF "${start_marker}" "${file}"; then
+    return 0
+  fi
+  # Rewrite only one well-formed pair of exact marker lines; anything else could delete user content.
+  if ! awk -v start="${start_marker}" -v end="${end_marker}" '
+      $0 == start { s++; sl = NR }
+      $0 == end { e++; el = NR }
+      END { exit !(s == 1 && e == 1 && sl < el) }
+    ' "${file}"; then
+    echo "WARNING: ${file} has malformed AUTO:${tag} markers; left unchanged." >&2
     return 0
   fi
 
@@ -95,7 +104,7 @@ if [ -f "ROADMAP.md" ] && [ "${#CLOSE_ISSUES[@]}" -gt 0 ]; then
   for issue_num in "${CLOSE_ISSUES[@]}"; do
     tmp_rm="$(mktemp)"
     awk -v num="#${issue_num}" '
-      /^- \[ \]/ && index($0, num) > 0 {
+      /^- \[ \]/ && $0 ~ (num "([^0-9]|$)") {
         sub(/^- \[ \]/, "- [x]")
       }
       { print }
