@@ -64,18 +64,18 @@ bash tests/run_tests.sh
 ## Project Structure
 <!-- AUTO:STRUCTURE:START -->
 ```text
+.release-please-manifest.json
 AGENTS.md
 CHANGELOG.md
 CLAUDE.md
+LICENSE
+README.md
+ROADMAP.md
 docs
 docs/ARCHITECTURE.md
 docs/DECISIONS.md
 docs/DESIGN_SYSTEM.md
-LICENSE
-README.md
 release-please-config.json
-.release-please-manifest.json
-ROADMAP.md
 rules
 rules/memory-backend.md
 rules/memory-core.md
@@ -86,7 +86,6 @@ rules/tdd-bug-resolution.md
 scripts
 scripts/init-project.sh
 scripts/mine_transcripts.py
-scripts/__pycache__
 scripts/scan-secrets.sh
 scripts/sync-docs.sh
 scripts/sync-global.sh
@@ -97,21 +96,21 @@ specs
 specs/001-example-feature.md
 specs/_TEMPLATE.md
 templates
-templates/a11y.spec.ts
+templates/.release-please-manifest.json
 templates/AGENTS.md
 templates/CHANGELOG.md
 templates/CLAUDE.md
-templates/docs
 templates/README.md
-templates/.release-please-manifest.json
 templates/ROADMAP.md
+templates/a11y.spec.ts
+templates/docs
 templates/specs
 tests
 tests/run_tests.sh
 ui-references
+ui-references/README.md
 ui-references/catalog.js
 ui-references/catalog.json
 ui-references/index.html
-ui-references/README.md
 ```
 <!-- AUTO:STRUCTURE:END -->
